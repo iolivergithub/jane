@@ -8,12 +8,14 @@
 //	kid       = "sha256:" + hex( SHA-256( PKIX DER of the public key ) )
 //
 // alg and kid are inside the signed bytes so they cannot be swapped without breaking the
-// signature. alg uses JOSE names (RFC 7518 / RFC 8037): PS256, ES256, ES384, ES512, EdDSA.
+// signature. alg uses JOSE names (RFC 7518 / RFC 8037 / draft-ietf-cose-dilithium): ML-DSA-44,
+// ML-DSA-65, ML-DSA-87 (pure ML-DSA, FIPS 204, empty context), PS256, ES256, ES384, ES512, EdDSA.
 // ECDSA signatures are raw r||s as in JOSE, not ASN.1 DER.
 //
 // The key can come from anywhere that yields a crypto.Signer. Today: a PEM file named in the
-// configuration, or, when none is configured, an ephemeral RSA-2048 key generated at startup
-// (signatures made with that key cannot be verified after Jane stops).
+// configuration, or, when none is configured, an ephemeral ML-DSA-65 key generated at startup
+// (signatures made with that key cannot be verified after Jane stops). Only ML-DSA keys are
+// quantum-resistant; the others are still accepted, with a warning at startup (#163).
 package signing
 
 import (
@@ -21,6 +23,7 @@ import (
 	"crypto/ecdsa"
 	"crypto/ed25519"
 	"crypto/elliptic"
+	"crypto/mldsa"
 	"crypto/rand"
 	"crypto/rsa"
 	"crypto/sha256"
@@ -47,9 +50,10 @@ type Footer struct {
 type Status struct {
 	Source  string // "file" or "ephemeral"
 	KeyFile string // path of the key file, if Source is "file"
-	KeyType string // e.g. RSA-2048, ECDSA-P-256, Ed25519
+	KeyType string // e.g. ML-DSA-65, RSA-2048, ECDSA-P-256, Ed25519
 	Alg     string
 	Kid     string
+	PQ      bool   // the algorithm is quantum-resistant (ML-DSA)
 	Error   string // set if initialisation failed
 }
 
@@ -59,6 +63,7 @@ type algorithm struct {
 	prehash crypto.Hash       // 0: the signer is given the message itself (Ed25519, ML-DSA)
 	opts    crypto.SignerOpts // passed to crypto.Signer.Sign
 	ecSize  int               // >0: convert ECDSA DER to fixed-size r||s of this many bytes each
+	pq      bool              // quantum-resistant
 }
 
 type signerState struct {
@@ -74,7 +79,7 @@ var (
 )
 
 // Initialise loads the signing key. keyfile is a PEM private key (PKCS#8, PKCS#1 or SEC1);
-// if it is empty an ephemeral RSA-2048 key is generated instead.
+// if it is empty an ephemeral ML-DSA-65 key is generated instead.
 //
 // It should be called once at startup, after the configuration has been read. If it is never
 // called, the first HashAndSign initialises with an ephemeral key.
@@ -150,8 +155,8 @@ func load(keyfile string) (*signerState, error) {
 	status := Status{}
 
 	if keyfile == "" {
-		fmt.Printf("WARNING: no signing key configured (signing: keyfile:). Generating an ephemeral RSA-2048 key; footers signed with it cannot be verified after Jane stops.\n")
-		signer, err = rsa.GenerateKey(rand.Reader, 2048)
+		fmt.Printf("WARNING: no signing key configured (signing: keyfile:). Generating an ephemeral ML-DSA-65 key; footers signed with it cannot be verified after Jane stops.\n")
+		signer, err = mldsa.GenerateKey(mldsa.MLDSA65())
 		if err != nil {
 			return nil, fmt.Errorf("generating ephemeral key: %w", err)
 		}
@@ -177,6 +182,10 @@ func load(keyfile string) (*signerState, error) {
 	status.KeyType = keytype
 	status.Alg = alg.name
 	status.Kid = kid
+	status.PQ = alg.pq
+	if !alg.pq {
+		fmt.Printf("WARNING: the footer signing key (%v) is not quantum-resistant; an ML-DSA key is recommended (see docs/signing.md).\n", keytype)
+	}
 
 	fmt.Printf("JANE: footer signing with %v key %v (%v), source %v\n", keytype, kid, alg.name, status.Source)
 	return &signerState{signer, alg, status}, nil
@@ -196,6 +205,10 @@ func KeyID(pub crypto.PublicKey) (string, error) {
 // algorithmFor is the algorithm table. Adding a key type (e.g. ML-DSA) means adding a case.
 func algorithmFor(pub crypto.PublicKey) (algorithm, string, error) {
 	switch k := pub.(type) {
+	case *mldsa.PublicKey:
+		// pure ML-DSA: the signer is given the message, with the empty context (as in JOSE)
+		name := k.Parameters().String() // ML-DSA-44, ML-DSA-65 or ML-DSA-87
+		return algorithm{name: name, prehash: 0, opts: &mldsa.Options{}, pq: true}, name, nil
 	case *rsa.PublicKey:
 		return algorithm{
 			name:    "PS256",

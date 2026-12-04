@@ -5,17 +5,25 @@ Jane signs every claim, result and session it stores, so that tampering with the
 | Field | Meaning |
 |---|---|
 | `hash` | SHA-256 of the item's canonical JSON (the claim's bodytype, header and body; the result's fields; the session's fields) |
-| `alg` | the signature algorithm, as a JOSE name: `PS256` (RSA), `ES256`/`ES384`/`ES512` (ECDSA), `EdDSA` (Ed25519) |
+| `alg` | the signature algorithm, as a JOSE name: `ML-DSA-44`/`ML-DSA-65`/`ML-DSA-87` (ML-DSA), `PS256` (RSA), `ES256`/`ES384`/`ES512` (ECDSA), `EdDSA` (Ed25519) |
 | `kid` | the key ID: `sha256:` and the hex SHA-256 of the public key (PKIX DER) |
 | `signature` | the signature over the canonical JSON of `{"alg", "hash", "kid"}`, so neither the algorithm nor the key ID can be swapped |
 
-Canonical JSON follows RFC 8785 (JCS), except that integers are written exactly as they are: Jane's timestamps are nanoseconds and would lose precision as IEEE doubles. ECDSA signatures are raw `r||s`, as in JOSE.
+Canonical JSON follows RFC 8785 (JCS), except that integers are written exactly as they are: Jane's timestamps are nanoseconds and would lose precision as IEEE doubles. ECDSA signatures are raw `r||s`, as in JOSE. ML-DSA is pure ML-DSA (FIPS 204) over the signed bytes themselves, with the empty context, as in JOSE (draft-ietf-cose-dilithium); a signature is 2420, 3309 or 4627 bytes for ML-DSA-44, -65 and -87.
 
 ## The key
 
-Set `signing: keyfile:` in `config.yaml` to a PEM private key (PKCS#8, PKCS#1 or SEC1; RSA, ECDSA P-256/384/521 or Ed25519), readable by group `jane` (see [Hardening](hardening.md#6-the-footer-signing-key)). Without it Jane generates an ephemeral RSA-2048 key at each start and warns: footers signed with it cannot be verified once Jane stops.
+Set `signing: keyfile:` in `config.yaml` to a PEM private key (PKCS#8, PKCS#1 or SEC1; ML-DSA-44/65/87, RSA, ECDSA P-256/384/521 or Ed25519), readable by group `jane` (see [Hardening](hardening.md#6-the-footer-signing-key)). Without it Jane generates an ephemeral ML-DSA-65 key at each start and warns: footers signed with it cannot be verified once Jane stops.
 
-The Web UI home page's **Signing** tab shows the key in use: source, type, algorithm and key ID.
+**ML-DSA is the only quantum-resistant choice and is recommended** (#163). The other key types still work, with a warning at start-up and on the home page. Make an ML-DSA key with OpenSSL 3.5 or later:
+
+```bash
+openssl genpkey -algorithm ML-DSA-65 -provparam ml-dsa.output_formats=seed-only -out signing.key
+```
+
+Jane (Go) reads only the seed-only PKCS#8 form. OpenSSL's default form holds both the seed and the expanded key and is refused at start-up with a message saying so; convert such a key with `openssl pkey -in old.key -provparam ml-dsa.output_formats=seed-only -out signing.key`. Changing the key changes the `kid`; footers already stored keep their old `alg` and `kid` and are not re-signed.
+
+The Web UI home page's **Signing** tab shows the key in use: source, type, algorithm, whether it is quantum-resistant, and key ID.
 
 ## Verifying
 

@@ -5,6 +5,7 @@ import (
 	"crypto/ecdsa"
 	"crypto/ed25519"
 	"crypto/elliptic"
+	"crypto/mldsa"
 	"crypto/rand"
 	"crypto/rsa"
 	"crypto/sha256"
@@ -101,6 +102,15 @@ func verify(t *testing.T, pub crypto.PublicKey, v any, f Footer) {
 		if !ed25519.Verify(k, tbs, f.Signature) {
 			t.Fatalf("Ed25519 verify failed")
 		}
+	case *mldsa.PublicKey:
+		if len(f.Signature) != k.Parameters().SignatureSize() {
+			t.Fatalf("ML-DSA signature is %d bytes, want %d", len(f.Signature), k.Parameters().SignatureSize())
+		}
+		if err := mldsa.Verify(k, tbs, f.Signature, nil); err != nil {
+			t.Fatalf("ML-DSA verify: %v", err)
+		}
+	default:
+		t.Fatalf("verify: no case for %T", pub)
 	}
 }
 
@@ -153,6 +163,32 @@ func TestSignEd25519(t *testing.T) {
 	withKey(t, k, "EdDSA")
 }
 
+func TestSignMLDSA(t *testing.T) {
+	for _, p := range []mldsa.Parameters{mldsa.MLDSA44(), mldsa.MLDSA65(), mldsa.MLDSA87()} {
+		k, err := mldsa.GenerateKey(p)
+		if err != nil {
+			t.Fatal(err)
+		}
+		withKey(t, k, p.String())
+	}
+}
+
+// OpenSSL 3.5 writes ML-DSA keys with both seed and expanded key by default; Go reads only the
+// seed form, and its error says how to convert. Jane must pass that message on.
+func TestMLDSAKeyNotSeedOnly(t *testing.T) {
+	k, _ := mldsa.GenerateKey(mldsa.MLDSA65())
+	der, _ := x509.MarshalPKCS8PrivateKey(k)
+	// the private key OCTET STRING ends the DER: 0x04 0x22 0x80 0x20 <32-byte seed>;
+	// turn its content into a SEQUENCE tag to look like OpenSSL's seed-priv form
+	der[len(der)-34] = 0x30
+	path := filepath.Join(t.TempDir(), "k.pem")
+	os.WriteFile(path, pem.EncodeToMemory(&pem.Block{Type: "PRIVATE KEY", Bytes: der}), 0600)
+	_, err := load(path)
+	if err == nil || !strings.Contains(err.Error(), "seed-only") {
+		t.Fatalf("expected the seed-only hint, got %v", err)
+	}
+}
+
 func TestKidIsDeterministic(t *testing.T) {
 	k, _ := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
 	a, _ := KeyID(k.Public())
@@ -164,7 +200,7 @@ func TestKidIsDeterministic(t *testing.T) {
 
 func TestEphemeral(t *testing.T) {
 	s, err := load("")
-	if err != nil || s.status.Source != "ephemeral" || s.alg.name != "PS256" {
+	if err != nil || s.status.Source != "ephemeral" || s.alg.name != "ML-DSA-65" || !s.status.PQ || s.status.KeyType != "ML-DSA-65" {
 		t.Fatalf("%v %+v", err, s)
 	}
 }

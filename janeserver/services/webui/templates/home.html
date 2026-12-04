@@ -208,7 +208,7 @@
                   <tr><td>Key source</td><td>{{ if eq .Signing.Source "file" }}<b>file</b>{{ else }}<span class="badge bg-warning">ephemeral</span> generated at startup; footers cannot be verified after Jane stops. Set <span class="font-monospace">signing: keyfile:</span> in the configuration.{{ end }}</td></tr>
                   {{ if .Signing.KeyFile }}<tr><td>Key file</td><td class="font-monospace small"><b>{{ .Signing.KeyFile }}</b></td></tr>{{ end }}
                   <tr><td>Key type</td><td><b>{{ .Signing.KeyType }}</b></td></tr>
-                  <tr><td>Algorithm (alg)</td><td><b>{{ .Signing.Alg }}</b></td></tr>
+                  <tr><td>Algorithm (alg)</td><td><b>{{ .Signing.Alg }}</b> {{ if .Signing.PQ }}<span class="badge bg-success">quantum-resistant</span>{{ else }}<span class="badge bg-warning">not quantum-resistant</span> an ML-DSA key is recommended{{ end }}</td></tr>
                   <tr><td>Key ID (kid)</td><td class="font-monospace small"><b>{{ .Signing.Kid }}</b></td></tr>
                   <tr><td>Hash</td><td><b>SHA-256</b> over canonical JSON (RFC 8785, integers kept exact)</td></tr>
                   {{ end }}

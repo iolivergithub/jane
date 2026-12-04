@@ -58,14 +58,17 @@ type rawValidity struct {
 
 // signature algorithms by OID, for certificates Go's parser refused
 var sigAlgOIDs = map[string]x509.SignatureAlgorithm{
-	"1.2.840.113549.1.1.5":  x509.SHA1WithRSA,
-	"1.2.840.113549.1.1.11": x509.SHA256WithRSA,
-	"1.2.840.113549.1.1.12": x509.SHA384WithRSA,
-	"1.2.840.113549.1.1.13": x509.SHA512WithRSA,
-	"1.2.840.10045.4.1":     x509.ECDSAWithSHA1,
-	"1.2.840.10045.4.3.2":   x509.ECDSAWithSHA256,
-	"1.2.840.10045.4.3.3":   x509.ECDSAWithSHA384,
-	"1.2.840.10045.4.3.4":   x509.ECDSAWithSHA512,
+	"1.2.840.113549.1.1.5":    x509.SHA1WithRSA,
+	"1.2.840.113549.1.1.11":   x509.SHA256WithRSA,
+	"1.2.840.113549.1.1.12":   x509.SHA384WithRSA,
+	"1.2.840.113549.1.1.13":   x509.SHA512WithRSA,
+	"1.2.840.10045.4.1":       x509.ECDSAWithSHA1,
+	"1.2.840.10045.4.3.2":     x509.ECDSAWithSHA256,
+	"1.2.840.10045.4.3.3":     x509.ECDSAWithSHA384,
+	"1.2.840.10045.4.3.4":     x509.ECDSAWithSHA512,
+	"2.16.840.1.101.3.4.3.17": x509.MLDSA44, // FIPS 204, pure ML-DSA (#163)
+	"2.16.840.1.101.3.4.3.18": x509.MLDSA65,
+	"2.16.840.1.101.3.4.3.19": x509.MLDSA87,
 }
 
 // parseEKCert takes a DER certificate apart, with Go's parser if it can and
