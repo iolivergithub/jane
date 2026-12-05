@@ -37,7 +37,7 @@ The second and third arguments are the `database: connection` and `database: nam
 
 The script needs Python 3 with `argon2-cffi` and `pymongo`. The deb package recommends them; otherwise install them with `apt install python3-argon2 python3-pymongo`. If MongoDB itself needs an account, addjaneuser reads it from `JANE_MONGODB_USERNAME`/`JANE_MONGODB_PASSWORD` (or `--dbuser`/`--dbpass`); see [Running](running.md#addjaneuser).
 
-- Passwords are stored as Argon2id hashes, API keys as SHA-256 hashes. Jane only verifies them; it never stores a password or a key.
+- Passwords are stored as Argon2id hashes, API keys as SHA-256 hashes. Jane only verifies them; it never stores a password or a key. Both hashes keep an adequate margin against quantum attacks, so they need no change for post-quantum cryptography (see [Cryptography](cryptography.md)).
 - A user may have a password (Web UI, x3270), an API key (REST), or both. A user record holds `username`, `password` and `apikey`.
 - Anyone who can run `addjaneuser` against the database can reset any password or key; the old one is not needed.
 - There is no delete command: remove the user from the `users` collection, e.g. in `mongosh`: `db.users.deleteOne({username: "ian"})`.

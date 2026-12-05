@@ -67,7 +67,7 @@ web:
   usehttp: false
 ```
 
-- Jane accepts TLS 1.3 only (#163), which always offers Go's hybrid post-quantum key exchange (X25519MLKEM768); clients that only speak TLS 1.2 cannot connect. The certificate itself can stay EC or RSA.
+- Jane accepts TLS 1.3 only (#163), which always offers Go's hybrid post-quantum key exchange (X25519MLKEM768); clients that only speak TLS 1.2 cannot connect. The certificate itself can stay EC or RSA: it only has to resist forgery at the time of the connection, and the key exchange is what protects recorded traffic. See [Cryptography](cryptography.md#connections).
 - jp must then use `https://` in `attestationserver:`. For a self-signed certificate, on Linux/BSD run jp with `SSL_CERT_FILE=/path/to/jane.crt`; on Windows add the certificate to the system store.
 - **The Live page:** a page loaded over HTTPS may only open secure WebSockets (`wss://`), so Mosquitto's WebSocket listener needs TLS too (step 8), or the Live page stops updating.
 
@@ -165,7 +165,7 @@ JANE_MONGODB_AUTHSOURCE=admin
 
 addjaneuser needs the account too: as root, `set -a; . /etc/opt/jane/jane.env; set +a` before running it, or pass `--dbuser` and `--dbpass`.
 
-The database connection is unencrypted unless MongoDB is on the same machine or you add `tls=true` to Jane's `database: connection` (with TLS configured in MongoDB).
+The database connection is unencrypted unless MongoDB is on the same machine or you add `tls=true` to Jane's `database: connection` (with TLS configured in MongoDB). Jane offers the post-quantum key exchange X25519MLKEM768; it is used only if MongoDB's TLS library supports it (OpenSSL 3.5 or later).
 
 **Check:** Jane's start-up output (`journalctl -u jane`) says `MongoDB authentication: user jane`.
 
@@ -209,7 +209,7 @@ user jane
 topic write AS/#
 ```
 
-With `per_listener_settings true` every listener needs its own authentication settings, as above. For TLS on the WebSocket listener, copy Jane's certificate and key where the `mosquitto` user can read them and uncomment the two lines.
+With `per_listener_settings true` every listener needs its own authentication settings, as above. For TLS on the WebSocket listener, copy Jane's certificate and key where the `mosquitto` user can read them and uncomment the two lines. The browser's connection to it gets a post-quantum key exchange only if Mosquitto is built with OpenSSL 3.5 or later.
 
 `sudo systemctl restart mosquitto`, then add Jane's account to `/etc/opt/jane/jane.env`:
 

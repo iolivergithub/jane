@@ -38,7 +38,7 @@ On Windows machines the tpm2/device parameter has no effect as the operating sys
 
 Checks that the attestation key (AK) is held in the same TPM as the endorsement key (EK), using TPM2_MakeCredential and TPM2_ActivateCredential.
 
-Jane makes a credential in software: a fresh random 32-byte secret, encrypted to the EK and bound to the AK's name. The trust agent asks its TPM to recover the secret. The TPM only does so if it holds the EK's private key and the object at the AK handle has exactly that name. The secret is never stored or sent: Jane keeps only its SHA-256, and the `tpm2_credentialActivated` rule compares that with the hash of the secret the trust agent returned. `tpm2_akAttributes` checks the AK is a restricted signing key that cannot leave its TPM, which activation itself does not check.
+Jane makes a credential in software: a fresh random 32-byte secret, encrypted to the EK (RSA-OAEP or ECDH, then AES-CFB with HMAC; classical, not quantum-resistant) and bound to the AK's name. The trust agent asks its TPM to recover the secret. The TPM only does so if it holds the EK's private key and the object at the AK handle has exactly that name. The secret is never stored or sent: Jane keeps only its SHA-256, and the `tpm2_credentialActivated` rule compares that with the hash of the secret the trust agent returned. `tpm2_akAttributes` checks the AK is a restricted signing key that cannot leave its TPM, which activation itself does not check.
 
 | Field | Compulsory | Type | Description |
 | --- | --- | --- | --- |

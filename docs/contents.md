@@ -7,6 +7,7 @@ Jane is a remote attestation engine: it holds known-good values for machines (el
 1. [Quick start](quickstart.md): one Debian machine from nothing to its first attestation, with the defaults (no keys, no logins).
 2. [Getting started](gettingstarted.md): a tour of the Web UI: elements, sessions, claims, results, expected values, rules.
 3. [Hardening](hardening.md): TLS, logins, database and broker accounts, secrets, tarzan, the systemd sandbox. Read before exposing Jane to a network.
+4. [Cryptography](cryptography.md): every algorithm Jane, tarzan and the tools use, and where Jane stands on post-quantum cryptography.
 
 ## Reference
 
@@ -44,6 +45,7 @@ Jane is a remote attestation engine: it holds known-good values for machines (el
 - [Trust agents](trustagents.md): tarzan, ratsd, and writing your own.
 - [Rules](rules.md): every rule, what it checks and what it needs.
 - [Signing](signing.md): the signed footers on claims, results and sessions.
+- [Cryptography](cryptography.md): the algorithms in use, the post-quantum statement and requirements.
 
 ## Appendices
 

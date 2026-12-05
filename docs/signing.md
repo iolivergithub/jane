@@ -23,7 +23,7 @@ openssl genpkey -algorithm ML-DSA-65 -provparam ml-dsa.output_formats=seed-only 
 
 Jane (Go) reads only the seed-only PKCS#8 form. OpenSSL's default form holds both the seed and the expanded key and is refused at start-up with a message saying so; convert such a key with `openssl pkey -in old.key -provparam ml-dsa.output_formats=seed-only -out signing.key`. Changing the key changes the `kid`; footers already stored keep their old `alg` and `kid` and are not re-signed.
 
-The Web UI home page's **Signing** tab shows the key in use: source, type, algorithm, whether it is quantum-resistant, and key ID.
+The Web UI home page's **Signing** tab shows the key in use: source, type, algorithm, whether it is quantum-resistant, and key ID. For the other algorithms Jane uses, and what is and is not quantum-resistant, see [Cryptography](cryptography.md).
 
 ## Verifying
 

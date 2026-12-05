@@ -52,7 +52,7 @@ Since 1.5.3 tarzan returns, with every quote and gettime claim, the raw `TPMS_AT
 - verifies the signature over `attest`;
 - checks the attest is a quote (`8018`) for a `tpm2/quote` claim and a time attestation (`8019`) for a `tpm2/gettime` claim.
 
-It fails for claims made by tarzan before 1.5.3 (no `attest`), elements without an AK public key (run `jp update`), and ECC AKs (only RSA is supported).
+It fails for claims made by tarzan before 1.5.3 (no `attest`), elements without an AK public key (run `jp update`), and ECC AKs (only RSA is supported). ML-DSA AKs (TPM 2.0 Library 1.85) are not supported yet; the RSA signature this rule checks is not quantum-resistant (see [Cryptography](cryptography.md#what-is-not-yet-quantum-resistant-and-why)).
 
 **Limitation:** the other quote rules (`tpm2_validNonce`, `tpm2_attestedValue`, `tpm2_firmware`, `tpm2_safe`, `tpm2_magicNumber`, `tpm2_type`, `tpm2_pcrDigest`) read tarzan's decoded copy of the quote, which the signature does not cover.
 

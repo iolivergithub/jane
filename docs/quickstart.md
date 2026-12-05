@@ -153,6 +153,7 @@ In the Web UI:
 
 ## Next
 
+- [Cryptography](cryptography.md): the algorithms in use and the post-quantum statement. Without a signing key Jane signs with a new ML-DSA-65 key at each start.
 - [Hardening](hardening.md): your own TLS keys, logins, database and broker accounts, restricting addresses, the signing key. Do this before Jane is reachable from other machines.
 - [jp, the provisioner](jp.md): when to run `update` (after firmware and kernel updates), scheduling `attest`, re-provisioning the TPM.
 - [Running Jane, tarzan and jp](running.md): every option, flag and environment variable, and running on other systems.

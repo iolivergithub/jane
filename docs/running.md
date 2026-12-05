@@ -69,7 +69,7 @@ The packaged `/etc/opt/jane/config.yaml` lists every option with comments; a com
 | `web` | `port` (8540), `listenon`, `usehttp`, `crt`, `key` | Web UI, as for `rest` |
 | `x3270` | `port` (3270), `listenon` | tn3270 terminal interface; never encrypted |
 | `logging` | `logfilelocation`, `sessionupdatelogging` | Jane's log file (CSV, one entry per line), and whether to log every claim and result added to a session |
-| `signing` (optional) | `keyfile` | PEM private key for claim, result and session footers; without it an ephemeral key is made at each start. See [Signing](signing.md) |
+| `signing` (optional) | `keyfile` | PEM private key for claim, result and session footers; without it an ephemeral ML-DSA-65 key is made at each start. ML-DSA keys are recommended (quantum-resistant). See [Signing](signing.md) |
 | `sessions` (optional) | `longsession` (60), `refresh` (2) | sessions open longer than `longsession` seconds (minimum 30) are flagged LONG SESSION; while a profile run is going its session pages reload every `refresh` seconds, `0` switches it off. See [Sessions](sessions.md) |
 | `auth` (optional) | `web`, `rest`, `x3270`, `sessiontimeout` (30m) | logins per interface; without the section nothing asks for a login. See [Authentication](authentication.md) |
 
