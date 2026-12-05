@@ -10,7 +10,7 @@ janeserver, tarzan, the provisioner jp, the extractor jp_extract and the forensi
 | `lib/tpmopen` | jp, tarzan | opening a TPM from a device string |
 | `lib/localnames` | janeserver, jp | multicast DNS for `.local` names (#127, see [Running](running.md#host-names-ending-in-local)) |
 
-Each module's `go.mod` and `go.sum` are complete, so builds need no `go.work`. Each needs Go 1.26 or later (the `go` line in its `go.mod`) and nothing else: no C libraries, no SGX or other platform SDKs. cgo is off, so every target below builds on any host. The Makefiles use the `go` on your `PATH` (`make GO=/usr/local/go/bin/go` to choose another). Builds are tested on Debian 13 on amd64.
+Each module's `go.mod` and `go.sum` are complete, so builds need no `go.work`. Each needs the Go version in the `go` line of its `go.mod`: Go 1.27 or later for janeserver (ML-DSA footer signing, `crypto/mldsa`, #163), Go 1.26 or later for the others, and nothing else: no C libraries, no SGX or other platform SDKs. cgo is off, so every target below builds on any host. The Makefiles use the `go` on your `PATH` (`make GO=/usr/local/go/bin/go` to choose another). Builds are tested on Debian 13 on amd64.
 
 - [Building one component](#building-one-component)
 - [Architectures](#architectures)

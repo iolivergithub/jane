@@ -37,9 +37,9 @@ import (
 //
 //#Footer signing (optional)
 //signing:
-//  keyfile: /etc/opt/jane/signing.key          -- PEM private key (PKCS#8, PKCS#1 or SEC1; RSA, ECDSA or Ed25519)
-//                                                 used to sign claim/result/session footers. If missing, an
-//                                                 ephemeral key is generated at each start.
+//  keyfile: /etc/opt/jane/signing.key          -- PEM private key (PKCS#8, PKCS#1 or SEC1; ML-DSA, RSA, ECDSA or
+//                                                 Ed25519) used to sign claim/result/session footers. If missing,
+//                                                 an ephemeral ML-DSA-65 key is generated at each start.
 
 type ConfigurationStruct struct {
 	System struct {

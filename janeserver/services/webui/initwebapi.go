@@ -1,6 +1,7 @@
 package webui
 
 import (
+	"crypto/tls"
 	"embed"
 	"fmt"
 	"html/template"
@@ -104,7 +105,19 @@ func StartWebUI(ctx context.Context) {
 		msg := fmt.Sprintf("WEB UI HTTPS mode starting, listening on %v at %v.", listenon, port)
 		logging.MakeLogEntry("SYS", "startup", configuration.ConfigData.System.Name, "WEBUI", msg)
 		go func() {
-			if err := router.StartTLS(addr, crt, key); err != nil && err != http.ErrServerClosed {
+			// Not router.StartTLS: it replaces any tls.Config. TLS 1.3 only, so that Go's default
+			// hybrid post-quantum key exchange (X25519MLKEM768) is always available (#163).
+			cert, err := tls.LoadX509KeyPair(crt, key)
+			if err != nil {
+				router.Logger.Fatal(fmt.Sprintf("loading TLS certificate and key: %v", err))
+			}
+			router.TLSServer.Addr = addr
+			router.TLSServer.TLSConfig = &tls.Config{
+				MinVersion:   tls.VersionTLS13,
+				Certificates: []tls.Certificate{cert},
+				NextProtos:   []string{"h2"}, // as router.StartTLS
+			}
+			if err := router.StartServer(router.TLSServer); err != nil && err != http.ErrServerClosed {
 				router.Logger.Fatal("shutting down the server")
 			}
 		}()

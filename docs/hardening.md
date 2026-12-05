@@ -67,6 +67,7 @@ web:
   usehttp: false
 ```
 
+- Jane accepts TLS 1.3 only (#163), which always offers Go's hybrid post-quantum key exchange (X25519MLKEM768); clients that only speak TLS 1.2 cannot connect. The certificate itself can stay EC or RSA.
 - jp must then use `https://` in `attestationserver:`. For a self-signed certificate, on Linux/BSD run jp with `SSL_CERT_FILE=/path/to/jane.crt`; on Windows add the certificate to the system store.
 - **The Live page:** a page loaded over HTTPS may only open secure WebSockets (`wss://`), so Mosquitto's WebSocket listener needs TLS too (step 8), or the Live page stops updating.
 
@@ -124,7 +125,7 @@ Use HTTPS (step 3): the key travels with every request. A leaked key is replaced
 Jane signs the footer of every claim, result and session. Without a key file it makes a new key at every start, so nobody can verify those signatures later. Give it a permanent key:
 
 ```bash
-sudo openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-256 -out /etc/opt/jane/signing.key
+sudo openssl genpkey -algorithm ML-DSA-65 -provparam ml-dsa.output_formats=seed-only -out /etc/opt/jane/signing.key
 sudo chown root:jane /etc/opt/jane/signing.key
 sudo chmod 640 /etc/opt/jane/signing.key
 ```
@@ -134,9 +135,9 @@ signing:
   keyfile: /etc/opt/jane/signing.key
 ```
 
-Keeping the public key and the key ID somewhere verifiers can find them is up to you. See [Signing](signing.md).
+This needs OpenSSL 3.5 or later; with an older OpenSSL, an EC key (`-algorithm EC -pkeyopt ec_paramgen_curve:P-256`) works but is not quantum-resistant. Keeping the public key and the key ID somewhere verifiers can find them is up to you. See [Signing](signing.md).
 
-**Check:** on the Web UI home page, the **Signing** tab shows key source `file`, its key type and key ID.
+**Check:** on the Web UI home page, the **Signing** tab shows key source `file`, key type `ML-DSA-65`, a green *quantum-resistant* badge and the key ID.
 
 ## 7. A MongoDB account
 
