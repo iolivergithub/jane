@@ -66,6 +66,9 @@ func StartWebUI(ctx context.Context) {
 	}
 
 	// Middlewares
+	// A panic in a handler gives the client a 500 and its stack on stdout (the journal),
+	// instead of a dropped connection (#167). First, so it covers the other middleware too.
+	router.Use(middleware.Recover())
 	router.Use(middleware.Logger())
 	router.Use(middleware.Secure())
 

@@ -28,6 +28,10 @@ func StartRESTInterface(ctx context.Context) {
 	// from X-Forwarded-For/X-Real-IP headers, which any client can set (#89).
 	router.IPExtractor = echo.ExtractIPDirect()
 
+	// A panic in a handler gives the client a 500 and its stack on stdout (the journal),
+	// instead of a dropped connection (#167). First, so it covers the other middleware too.
+	router.Use(middleware.Recover())
+
 	//not necessary, but I will keep this here because this is now my example of how to use middlewares
 	//in echo, plus the import declaration above
 	router.Use(middleware.GzipWithConfig(middleware.GzipConfig{Level: 5}))
