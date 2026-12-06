@@ -3,6 +3,7 @@ package tpm2rules
 import (
 	"bytes"
 	"crypto"
+	"crypto/mldsa"
 	"crypto/rand"
 	"crypto/rsa"
 	"crypto/sha256"
@@ -66,9 +67,9 @@ func makeCert(t *testing.T, cn string, serial int64, key *rsa.PrivateKey, parent
 	return testCA{c, key}
 }
 
-// negativeSerial re-signs a certificate with its serial made negative, which
-// Go's parser refuses (as for some real EK certificates).
-func negativeSerial(t *testing.T, c *x509.Certificate, issuer testCA) []byte {
+// negativeSerialTBS is a copy of a certificate's TBS with its serial made
+// negative, which Go's parser refuses (as for some real EK certificates).
+func negativeSerialTBS(t *testing.T, c *x509.Certificate) []byte {
 	t.Helper()
 	tbs := append([]byte{}, c.RawTBSCertificate...)
 	ser := c.SerialNumber.Bytes()
@@ -77,6 +78,13 @@ func negativeSerial(t *testing.T, c *x509.Certificate, issuer testCA) []byte {
 		t.Fatal("serial not found")
 	}
 	tbs[i+2] |= 0x80
+	return tbs
+}
+
+// negativeSerial re-signs a certificate with its serial made negative.
+func negativeSerial(t *testing.T, c *x509.Certificate, issuer testCA) []byte {
+	t.Helper()
+	tbs := negativeSerialTBS(t, c)
 	h := sha256.Sum256(tbs)
 	sig, err := rsa.SignPKCS1v15(rand.Reader, issuer.key, crypto.SHA256, h[:])
 	if err != nil {
@@ -159,6 +167,94 @@ func TestVerifyEKChain(t *testing.T) {
 	lek, _ = parseEKCert(bad)
 	if _, err := verifyEKChain(lek, []*x509.Certificate{root.cert, inter.cert}, testNow); err == nil {
 		t.Error("tampered signature accepted")
+	}
+}
+
+// The ML-DSA signature OIDs in the fallback table (#162): an EK certificate Go
+// refuses (negative serial), signed with ML-DSA-44/65/87 by an intermediate CA
+// holding an ML-DSA key, is read from its raw parts with the right signature
+// algorithm, and its chain verifies; a tampered signature does not.
+func TestLenientMLDSASignature(t *testing.T) {
+	root := makeCert(t, "Test Root", 1, testKey(t), nil, true, t2040)
+	ekKey := testKey(t)
+
+	for _, c := range []struct {
+		params mldsa.Parameters
+		oid    asn1.ObjectIdentifier
+		alg    x509.SignatureAlgorithm
+	}{
+		{mldsa.MLDSA44(), asn1.ObjectIdentifier{2, 16, 840, 1, 101, 3, 4, 3, 17}, x509.MLDSA44},
+		{mldsa.MLDSA65(), asn1.ObjectIdentifier{2, 16, 840, 1, 101, 3, 4, 3, 18}, x509.MLDSA65},
+		{mldsa.MLDSA87(), asn1.ObjectIdentifier{2, 16, 840, 1, 101, 3, 4, 3, 19}, x509.MLDSA87},
+	} {
+		name := c.params.String()
+
+		// intermediate CA with an ML-DSA key, issued (RSA) by the root
+		caKey, err := mldsa.GenerateKey(c.params)
+		if err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		caTmpl := &x509.Certificate{
+			SerialNumber: big.NewInt(2), Subject: pkix.Name{CommonName: "Test ML-DSA EK CA"},
+			NotBefore: t2020, NotAfter: t2040,
+			BasicConstraintsValid: true, IsCA: true, KeyUsage: x509.KeyUsageCertSign,
+		}
+		caDER, err := x509.CreateCertificate(rand.Reader, caTmpl, root.cert, caKey.Public(), root.key)
+		if err != nil {
+			t.Fatalf("%s: intermediate: %v", name, err)
+		}
+		inter, err := x509.ParseCertificate(caDER)
+		if err != nil {
+			t.Fatalf("%s: intermediate: %v", name, err)
+		}
+
+		// EK certificate naming the intermediate as issuer; its TBS is taken, the
+		// serial made negative and the result signed with the intermediate's ML-DSA key
+		ekTmpl := &x509.Certificate{SerialNumber: big.NewInt(0x1234), NotBefore: t2020, NotAfter: t2040}
+		ekDER, err := x509.CreateCertificate(rand.Reader, ekTmpl, &x509.Certificate{Subject: inter.Subject}, &ekKey.PublicKey, root.key)
+		if err != nil {
+			t.Fatalf("%s: EK certificate: %v", name, err)
+		}
+		ekc, err := x509.ParseCertificate(ekDER)
+		if err != nil {
+			t.Fatalf("%s: EK certificate: %v", name, err)
+		}
+		tbs := negativeSerialTBS(t, ekc)
+		sig, err := caKey.Sign(rand.Reader, tbs, &mldsa.Options{}) // pure ML-DSA, empty context
+		if err != nil {
+			t.Fatalf("%s: sign: %v", name, err)
+		}
+		der, err := asn1.Marshal(rawCertificate{
+			TBS:       asn1.RawValue{FullBytes: tbs},
+			SigAlg:    pkix.AlgorithmIdentifier{Algorithm: c.oid}, // parameters absent, as for ML-DSA
+			Signature: asn1.BitString{Bytes: sig, BitLength: len(sig) * 8},
+		})
+		if err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+
+		lek, err := parseEKCert(der)
+		if err != nil {
+			t.Fatalf("%s: lenient parse: %v", name, err)
+		}
+		if lek.ParseError == nil || lek.Cert != nil {
+			t.Skip("this Go accepts negative serials; lenient path not exercised")
+		}
+		if lek.SigAlg != c.alg {
+			t.Errorf("%s: signature algorithm %v, want %v", name, lek.SigAlg, c.alg)
+		}
+		if chain, err := verifyEKChain(lek, []*x509.Certificate{root.cert, inter}, testNow); err != nil || len(chain) != 2 {
+			t.Errorf("%s: chain %d, err %v", name, len(chain), err)
+		}
+
+		der[len(der)-1] ^= 1
+		lek, err = parseEKCert(der)
+		if err != nil {
+			t.Fatalf("%s: tampered: %v", name, err)
+		}
+		if _, err := verifyEKChain(lek, []*x509.Certificate{root.cert, inter}, testNow); err == nil {
+			t.Errorf("%s: tampered signature accepted", name)
+		}
 	}
 }
 
