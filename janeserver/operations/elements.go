@@ -92,7 +92,10 @@ func GetElements() ([]structures.ID, error) {
 
 	filter := bson.D{{}} // Get all
 	options := options.Find().SetProjection(bson.D{{"itemid", 1}}).SetSort(bson.D{{"name", 1}})
-	dbcursor, _ := datalayer.DB.Collection("elements").Find(context.TODO(), filter, options)
+	dbcursor, err := datalayer.DB.Collection("elements").Find(context.TODO(), filter, options)
+	if err != nil { // a nil cursor would panic below (#166)
+		return nil, err
+	}
 	dbcursorerror := dbcursor.All(context.TODO(), &elems)
 
 	return elems, dbcursorerror
@@ -104,7 +107,10 @@ func GetElementsSummary() ([]structures.ElementSummary, error) {
 
 	filter := bson.D{{}} // Get all
 	options := options.Find().SetProjection(bson.D{{"itemid", 1}, {"name", 1}, {"endpoints", 1}}).SetSort(bson.D{{"name", 1}})
-	dbcursor, _ := datalayer.DB.Collection("elements").Find(context.TODO(), filter, options)
+	dbcursor, err := datalayer.DB.Collection("elements").Find(context.TODO(), filter, options)
+	if err != nil { // a nil cursor would panic below (#166)
+		return nil, err
+	}
 	dbcursorerror := dbcursor.All(context.TODO(), &elems)
 
 	return elems, dbcursorerror
@@ -117,7 +123,10 @@ func GetElementsAll() ([]structures.Element, error) {
 
 	filter := bson.D{{}} // Get all
 	options := options.Find().SetSort(bson.D{{"name", 1}})
-	dbcursor, _ := datalayer.DB.Collection("elements").Find(context.TODO(), filter, options)
+	dbcursor, err := datalayer.DB.Collection("elements").Find(context.TODO(), filter, options)
+	if err != nil { // a nil cursor would panic below (#166)
+		return nil, err
+	}
 	dbcursorerror := dbcursor.All(context.TODO(), &elems)
 
 	return elems, dbcursorerror
@@ -144,7 +153,10 @@ func GetElementsByName(name string) ([]structures.Element, error) {
 
 	// discard the error, the dbcursor.All will deal with that case
 	filter := bson.D{{"name", name}}
-	dbcursor, _ := datalayer.DB.Collection("elements").Find(context.TODO(), filter)
+	dbcursor, err := datalayer.DB.Collection("elements").Find(context.TODO(), filter)
+	if err != nil { // a nil cursor would panic below (#166)
+		return nil, err
+	}
 	dbcursorerror := dbcursor.All(context.TODO(), &elems)
 
 	return elems, dbcursorerror
@@ -160,7 +172,10 @@ func GetElementsByTag(tag string) ([]structures.Element, error) {
 	// ie: set inclusion.....let's see
 
 	filter := bson.D{{"tags", tag}}
-	dbcursor, _ := datalayer.DB.Collection("elements").Find(context.TODO(), filter)
+	dbcursor, err := datalayer.DB.Collection("elements").Find(context.TODO(), filter)
+	if err != nil { // a nil cursor would panic below (#166)
+		return nil, err
+	}
 	dbcursorerror := dbcursor.All(context.TODO(), &elems)
 
 	return elems, dbcursorerror

@@ -72,7 +72,10 @@ func GetIntents() ([]structures.ID, error) {
 
 	filter := bson.D{{}} // Get all
 	options := options.Find().SetProjection(bson.D{{"itemid", 1}}).SetSort(bson.D{{"name", 1}})
-	dbcursor, _ := datalayer.DB.Collection("intents").Find(context.TODO(), filter, options)
+	dbcursor, err := datalayer.DB.Collection("intents").Find(context.TODO(), filter, options)
+	if err != nil { // a nil cursor would panic below (#166)
+		return nil, err
+	}
 	dbcursorerror := dbcursor.All(context.TODO(), &elems)
 
 	return elems, dbcursorerror
@@ -83,7 +86,10 @@ func GetIntentsAll() ([]structures.Intent, error) {
 
 	filter := bson.D{{}} // Get all
 	options := options.Find().SetSort(bson.D{{"name", 1}})
-	dbcursor, _ := datalayer.DB.Collection("intents").Find(context.TODO(), filter, options)
+	dbcursor, err := datalayer.DB.Collection("intents").Find(context.TODO(), filter, options)
+	if err != nil { // a nil cursor would panic below (#166)
+		return nil, err
+	}
 	dbcursorerror := dbcursor.All(context.TODO(), &elems)
 
 	return elems, dbcursorerror
@@ -106,7 +112,10 @@ func GetIntentsByName(name string) ([]structures.Intent, error) {
 
 	// discard the error, the dbcursor.All will deal with that case
 	filter := bson.D{{"name", name}}
-	dbcursor, _ := datalayer.DB.Collection("intents").Find(context.TODO(), filter)
+	dbcursor, err := datalayer.DB.Collection("intents").Find(context.TODO(), filter)
+	if err != nil { // a nil cursor would panic below (#166)
+		return nil, err
+	}
 	dbcursorerror := dbcursor.All(context.TODO(), &pol)
 
 	return pol, dbcursorerror

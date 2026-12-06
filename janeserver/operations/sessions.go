@@ -240,7 +240,10 @@ func GetSessions() ([]structures.SessionSummary, error) {
 
 	filter := bson.D{{}} // Get all
 	options := options.Find().SetProjection(bson.D{{"itemid", 1}, {"timing.opened", 1}, {"timing.closed", 1}})
-	dbcursor, _ := datalayer.DB.Collection("sessions").Find(context.TODO(), filter, options)
+	dbcursor, err := datalayer.DB.Collection("sessions").Find(context.TODO(), filter, options)
+	if err != nil { // a nil cursor would panic below (#166)
+		return nil, err
+	}
 	dbcursorerror := dbcursor.All(context.TODO(), &elems)
 
 	return elems, dbcursorerror
@@ -253,7 +256,10 @@ func GetSessionsAll() ([]structures.Session, error) {
 	filter := bson.D{{}} // Get all
 	options := options.Find().SetSort(bson.D{{"timing.opened", -1}})
 
-	dbcursor, _ := datalayer.DB.Collection("sessions").Find(context.TODO(), filter, options)
+	dbcursor, err := datalayer.DB.Collection("sessions").Find(context.TODO(), filter, options)
+	if err != nil { // a nil cursor would panic below (#166)
+		return nil, err
+	}
 	dbcursorerror := dbcursor.All(context.TODO(), &elems)
 
 	return elems, dbcursorerror

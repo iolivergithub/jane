@@ -53,7 +53,10 @@ func GetOpaqueObjects() ([]structures.OpaqueObject, error) {
 	var elems []structures.OpaqueObject
 
 	filter := bson.D{{}} // Get all
-	dbcursor, _ := datalayer.DB.Collection("opaqueobjects").Find(context.TODO(), filter)
+	dbcursor, err := datalayer.DB.Collection("opaqueobjects").Find(context.TODO(), filter)
+	if err != nil { // a nil cursor would panic below (#166)
+		return nil, err
+	}
 	dbcursorerror := dbcursor.All(context.TODO(), &elems)
 
 	return elems, dbcursorerror

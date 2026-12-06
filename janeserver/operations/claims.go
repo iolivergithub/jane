@@ -44,7 +44,10 @@ func GetClaims() ([]structures.ID, error) {
 
 	filter := bson.D{{}} // Get all
 	options := options.Find().SetProjection(bson.D{{"itemid", 1}})
-	dbcursor, _ := datalayer.DB.Collection("claims").Find(context.TODO(), filter, options)
+	dbcursor, err := datalayer.DB.Collection("claims").Find(context.TODO(), filter, options)
+	if err != nil { // a nil cursor would panic below (#166)
+		return nil, err
+	}
 	dbcursorerror := dbcursor.All(context.TODO(), &claims)
 
 	return claims, dbcursorerror
@@ -56,7 +59,10 @@ func GetClaimsAll() ([]structures.Claim, error) {
 	filter := bson.D{{}} // Get all
 	options := options.Find().SetSort(bson.D{{"header.timing.requested", -1}}).SetLimit(2000)
 
-	dbcursor, _ := datalayer.DB.Collection("claims").Find(context.TODO(), filter, options)
+	dbcursor, err := datalayer.DB.Collection("claims").Find(context.TODO(), filter, options)
+	if err != nil { // a nil cursor would panic below (#166)
+		return nil, err
+	}
 	dbcursorerror := dbcursor.All(context.TODO(), &claims)
 
 	return claims, dbcursorerror
@@ -71,7 +77,10 @@ func GetClaimsByElementID(eid string, maximumAmount int64) ([]structures.Claim, 
 
 	filter := bson.D{{"header.element.itemid", eid}} // TODO search for itemIDs only
 	options := options.Find().SetSort(bson.D{{"header.timing.requested", -1}}).SetLimit(maximumAmount)
-	dbcursor, _ := datalayer.DB.Collection("claims").Find(context.TODO(), filter, options)
+	dbcursor, err := datalayer.DB.Collection("claims").Find(context.TODO(), filter, options)
+	if err != nil { // a nil cursor would panic below (#166)
+		return nil, err
+	}
 	dbcursorerror := dbcursor.All(context.TODO(), &claims)
 
 	return claims, dbcursorerror
