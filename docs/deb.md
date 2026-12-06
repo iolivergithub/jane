@@ -122,14 +122,14 @@ Every install and upgrade of jane sets these, so wrong owners left from earlier 
 | Environment file | `/etc/opt/jane/jane.env` | `/etc/opt/jane/tarzan.env` |
 | Started on install | no (enabled) | yes |
 | Restarted on upgrade | no: restart it yourself | yes |
-| Restarts after failure | every 5 s | every 5 s |
+| Restarts after failure | every 5 s, except after a configuration error (exit status 78) | every 5 s |
 
 ```bash
 systemctl start|stop|restart|status jane      # the same for tarzan
 journalctl -u jane                            # its output; -f to follow
 ```
 
-`jane.service` starts after the network, MongoDB (`mongod.service`) and Mosquitto, when they are on the same machine. Until it can reach both it exits and is restarted every 5 seconds.
+`jane.service` starts after the network, MongoDB (`mongod.service`) and Mosquitto, when they are on the same machine. Until it can reach both it exits and is restarted every 5 seconds. A configuration error — `config.yaml`, the signing key, or a TLS certificate or key that cannot be loaded — exits with status 78, which `jane.service` does not restart (`RestartPreventExitStatus=78`): `systemctl status jane` shows *failed* and `journalctl -u jane` the reason; fix it and `systemctl restart jane`. See [Running](running.md#exit-status).
 
 **Environment files.** systemd reads them (`EnvironmentFile=`), not Jane or tarzan; the programs only see the variables. Format: `KEY=value`, one per line, `#` for comments; quote values containing spaces or `#`. A missing file is fine. After editing: `systemctl restart jane` (or `tarzan`). The variables are listed in [Running](running.md#all-environment-variables).
 

@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"io/ioutil"
 	"net"
+	"os"
 	"time"
 
 	"gopkg.in/yaml.v3"
@@ -115,24 +116,37 @@ func SessionRefresh() int {
 	return max(*ConfigData.Sessions.Refresh, 0)
 }
 
+// ExitConfigError is Jane's exit status for a configuration error that a restart cannot
+// fix: configuration file, footer signing key, TLS certificate or key (#161). 78 is EX_CONFIG
+// from sysexits.h; jane.service has RestartPreventExitStatus=78, so systemd does not restart
+// Jane after it. Other failures exit with 1 and are restarted.
+const ExitConfigError = 78
+
+// ConfigErrorExit prints a configuration error to stderr (the journal under systemd) and
+// exits with ExitConfigError.
+func ConfigErrorExit(format string, a ...any) {
+	fmt.Fprintf(os.Stderr, "JANE: configuration error: "+format+"\n", a...)
+	os.Exit(ExitConfigError)
+}
+
 // The exported variable for accessing the configuration structure
 var ConfigData *ConfigurationStruct
 
 // The function that reads the configuraiton file and sets up the configuration structure
 //
-// If the file is unavailable or in unparsable then this function will panic and exit.
+// If the file is unavailable or unparsable Jane exits with ExitConfigError (#161).
 // There is no need to continue if the configuration is borked.
 func SetupConfiguration(f string) {
 	fmt.Println("JANE: Configuration file location: ", f)
 
 	configFile, err := ioutil.ReadFile(f)
 	if err != nil {
-		panic(fmt.Sprintf("Configuration file missing. Exiting with error %v", err.Error()))
+		ConfigErrorExit("cannot read configuration file %v: %v", f, err)
 	}
 
 	err = yaml.Unmarshal(configFile, &ConfigData)
 	if err != nil {
-		panic(fmt.Sprintf("Unable to parse configuration file. Exiting with error %v", err.Error()))
+		ConfigErrorExit("cannot parse configuration file %v: %v", f, err)
 	}
 	if n := ConfigData.Sessions.LongSession; n != 0 && n < minLongSession {
 		fmt.Printf("JANE: WARNING: sessions: longsession: %d is below the minimum; using %d seconds\n", n, minLongSession)

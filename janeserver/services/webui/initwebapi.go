@@ -98,7 +98,9 @@ func StartWebUI(ctx context.Context) {
 		logging.MakeLogEntry("SYS", "startup", configuration.ConfigData.System.Name, "WEBUI", msg)
 		go func() {
 			if err := router.Start(addr); err != nil && err != http.ErrServerClosed {
-				router.Logger.Fatal("shutting down the server")
+				msg := fmt.Sprintf("WEB UI HTTP failed to start on %v: %v", addr, err)
+				logging.MakeLogEntry("SYS", "startup/FAILED", configuration.ConfigData.System.Name, "WEBUI", msg)
+				router.Logger.Fatal(msg) // exit 1: may be temporary (e.g. port in use), systemd restarts Jane
 			}
 		}()
 	} else {
@@ -109,7 +111,10 @@ func StartWebUI(ctx context.Context) {
 			// hybrid post-quantum key exchange (X25519MLKEM768) is always available (#163).
 			cert, err := tls.LoadX509KeyPair(crt, key)
 			if err != nil {
-				router.Logger.Fatal(fmt.Sprintf("loading TLS certificate and key: %v", err))
+				// a configuration error: exit 78, not restarted by systemd (#161)
+				msg := fmt.Sprintf("WEB UI HTTPS cannot load TLS certificate %v and key %v: %v", crt, key, err)
+				logging.MakeLogEntry("SYS", "startup/FAILED", configuration.ConfigData.System.Name, "WEBUI", msg)
+				configuration.ConfigErrorExit("%v", msg)
 			}
 			router.TLSServer.Addr = addr
 			router.TLSServer.TLSConfig = &tls.Config{
@@ -118,7 +123,9 @@ func StartWebUI(ctx context.Context) {
 				NextProtos:   []string{"h2"}, // as router.StartTLS
 			}
 			if err := router.StartServer(router.TLSServer); err != nil && err != http.ErrServerClosed {
-				router.Logger.Fatal("shutting down the server")
+				msg := fmt.Sprintf("WEB UI HTTPS failed to start on %v: %v", addr, err)
+				logging.MakeLogEntry("SYS", "startup/FAILED", configuration.ConfigData.System.Name, "WEBUI", msg)
+				router.Logger.Fatal(msg) // exit 1: may be temporary (e.g. port in use), systemd restarts Jane
 			}
 		}()
 	}

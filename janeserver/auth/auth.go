@@ -105,14 +105,14 @@ func startupWarnings(c Config, u UserStore) []string {
 func readConfig(configFile string) Config {
 	raw, err := os.ReadFile(configFile)
 	if err != nil {
-		panic(fmt.Sprintf("auth: unable to read configuration file %v: %v", configFile, err))
+		configuration.ConfigErrorExit("auth: cannot read configuration file %v: %v", configFile, err) // #161
 	}
 
 	var wrapper struct {
 		Auth *Config `yaml:"auth"`
 	}
 	if err := yaml.Unmarshal(raw, &wrapper); err != nil {
-		panic(fmt.Sprintf("auth: unable to parse auth section of %v: %v", configFile, err))
+		configuration.ConfigErrorExit("auth: cannot parse the auth section of %v: %v", configFile, err) // #161
 	}
 
 	c := Config{}
