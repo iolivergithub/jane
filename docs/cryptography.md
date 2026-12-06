@@ -37,7 +37,7 @@ So a verdict from Jane is today only as quantum-resistant as its evidence: Jane'
 | Building janeserver | Go 1.27 or later (`crypto/mldsa`); tarzan, jp, jp_extract and jane-forensics build with Go 1.26 or later. See [Compiling](compiling.md) |
 | Making an ML-DSA signing key | OpenSSL 3.5 or later (Debian 13 has it): `openssl genpkey -algorithm ML-DSA-65 -provparam ml-dsa.output_formats=seed-only -out signing.key`. Jane reads ML-DSA keys only in the seed-only PKCS#8 form. See [Signing](signing.md#the-key) |
 | HTTPS clients | TLS 1.3. Every supported browser, curl and OpenSSL 1.1.1 or later, and jp/jane-forensics have it. A post-quantum key exchange needs a client that offers X25519MLKEM768: Go 1.24 or later (jp, jane-forensics), current Chrome, Edge and Firefox, OpenSSL 3.5 or later (curl built with it) |
-| Storage | an ML-DSA-65 footer signature is 3309 bytes (PS256: 256), so every claim, result and session is about 3 KB larger in MongoDB |
+| Storage | an ML-DSA-65 footer signature is 3309 bytes (PS256: 256), so every claim and session is about 3 KB larger in MongoDB, and every result about 6.6 KB (its own footer plus the copy of the claim's footer it carries) |
 
 ## janeserver
 
@@ -49,7 +49,7 @@ So a verdict from Jane is today only as quantum-resistant as its evidence: Jane'
 | Quote and GetTime signature check (`tpm2_validSignature`) | RSASSA-PKCS1-v1.5 with the hash in the signature (SHA-256 from tarzan); ECC AKs are not supported | `utilities/tpm.go`, `rules/tpm2rules/signature.go` |
 | PCR digest check (`tpm2_pcrDigest`) | the quote's hash algorithm, normally SHA-256 | `rules/tpm2rules/` |
 | PCR banks and UEFI event log replay | SHA-1, SHA-256, SHA-384, SHA-512, as the TPM and firmware use them | `rules/tpm2rules/`, `lib/uefi` |
-| EK certificate checks (`tpm2_ekCertMatchesEK`, `tpm2_ekCertIssuer`) | X.509 signatures RSA (PKCS#1 v1.5 with SHA-1/256/384/512), ECDSA (SHA-1/256/384/512), ML-DSA-44/65/87; SHA-256 fingerprints | `rules/tpm2rules/ekcertx509.go` |
+| EK certificate checks (`tpm2_ekCertMatchesEK` reads the certificate and compares keys; `tpm2_ekCertIssuer` also checks signatures) | X.509 signatures RSA (PKCS#1 v1.5 with SHA-1/256/384/512), ECDSA (SHA-1/256/384/512), ML-DSA-44/65/87; SHA-256 fingerprints | `rules/tpm2rules/ekcertx509.go` |
 | Credential activation (`tpm2/activatecredential`) | 32-byte random secret, made into a credential for the EK by go-tpm: RSA-OAEP (RSA EK) or ECDH (ECC EK), KDFa with HMAC-SHA-256, the EK's symmetric cipher (AES-128-CFB with the TCG default template), HMAC-SHA-256; Jane keeps only the SHA-256 of the secret | `utilities/tpmcredential.go` |
 | Attester nonces | `crypto/rand`; optionally expanded with SHAKE128 or SHAKE256 | protocols, `rules/chares/attesternonces.go` |
 | UEFI variables over 32 bytes | SHA-256 (`sha256:<hex>`) | `lib/uefi` |
