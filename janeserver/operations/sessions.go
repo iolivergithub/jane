@@ -97,7 +97,8 @@ func CloseSession(itemid string) error {
 		session.Timing.Closed = utilities.MakeTimestamp()
 
 		// hash and sign the session
-		footer, _ := hashAndSignSession(hashablePartSession{session.ItemID, session.Timing, session.ClaimList, session.ResultList, session.Message, session.Parent, session.AttestationProfileRun})
+		// a signing failure leaves the footer empty; the session is closed anyway and the failure logged (#160)
+		footer, signerr := hashAndSignSession(hashablePartSession{session.ItemID, session.Timing, session.ClaimList, session.ResultList, session.Message, session.Parent, session.AttestationProfileRun})
 		session.Footer = footer
 
 		//Write to database
@@ -107,6 +108,9 @@ func CloseSession(itemid string) error {
 		}
 		if closedSession.MatchedCount == 1 {
 			logging.MakeLogEntry("S", "close", itemid, "session", "")
+			if signerr != nil {
+				logging.MakeLogEntry("S", "close/SIGNFAILED", itemid, "session", fmt.Sprintf("footer not signed: %v", signerr))
+			}
 			return nil
 		}
 		// No match: a claim or result was added (or the session closed) since it was read.
