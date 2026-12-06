@@ -12,7 +12,7 @@ require (
 	github.com/iolivergithub/jane/lib/janeapi v0.0.0 // types and formats shared with jp over the REST API
 	github.com/iolivergithub/jane/lib/localnames v0.0.0 // multicast DNS for <name>.local (#127)
 	github.com/iolivergithub/jane/lib/uefi v0.0.0 // UEFI variables and measured state, shared with jp
-	github.com/labstack/echo/v4 v4.16.4
+	github.com/labstack/echo/v4 v4.16.6
 	github.com/miekg/pkcs11 v1.1.2
 	github.com/mitchellh/mapstructure v1.5.0
 	github.com/racingmars/go3270 v0.9.13
