@@ -6,7 +6,7 @@ go 1.27.0
 // are never downloaded
 require (
 	github.com/eclipse/paho.mqtt.golang v1.5.1
-	github.com/google/go-eventlog v0.0.2
+	github.com/google/go-eventlog v0.0.3
 	github.com/google/go-tpm v0.9.8
 	github.com/google/uuid v1.6.0
 	github.com/iolivergithub/jane/lib/janeapi v0.0.0 // types and formats shared with jp over the REST API
