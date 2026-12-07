@@ -97,7 +97,8 @@ func CloseSession(itemid string) error {
 		session.Timing.Closed = utilities.MakeTimestamp()
 
 		// hash and sign the session
-		footer, _ := hashAndSignSession(hashablePartSession{session.ItemID, session.Timing, session.ClaimList, session.ResultList, session.Message, session.Parent, session.AttestationProfileRun})
+		// a signing failure leaves the footer empty; the session is closed anyway and the failure logged (#160)
+		footer, signerr := hashAndSignSession(hashablePartSession{session.ItemID, session.Timing, session.ClaimList, session.ResultList, session.Message, session.Parent, session.AttestationProfileRun})
 		session.Footer = footer
 
 		//Write to database
@@ -107,6 +108,9 @@ func CloseSession(itemid string) error {
 		}
 		if closedSession.MatchedCount == 1 {
 			logging.MakeLogEntry("S", "close", itemid, "session", "")
+			if signerr != nil {
+				logging.MakeLogEntry("S", "close/SIGNFAILED", itemid, "session", fmt.Sprintf("footer not signed: %v", signerr))
+			}
 			return nil
 		}
 		// No match: a claim or result was added (or the session closed) since it was read.
@@ -236,7 +240,10 @@ func GetSessions() ([]structures.SessionSummary, error) {
 
 	filter := bson.D{{}} // Get all
 	options := options.Find().SetProjection(bson.D{{"itemid", 1}, {"timing.opened", 1}, {"timing.closed", 1}})
-	dbcursor, _ := datalayer.DB.Collection("sessions").Find(context.TODO(), filter, options)
+	dbcursor, err := datalayer.DB.Collection("sessions").Find(context.TODO(), filter, options)
+	if err != nil { // a nil cursor would panic below (#166)
+		return nil, err
+	}
 	dbcursorerror := dbcursor.All(context.TODO(), &elems)
 
 	return elems, dbcursorerror
@@ -249,7 +256,10 @@ func GetSessionsAll() ([]structures.Session, error) {
 	filter := bson.D{{}} // Get all
 	options := options.Find().SetSort(bson.D{{"timing.opened", -1}})
 
-	dbcursor, _ := datalayer.DB.Collection("sessions").Find(context.TODO(), filter, options)
+	dbcursor, err := datalayer.DB.Collection("sessions").Find(context.TODO(), filter, options)
+	if err != nil { // a nil cursor would panic below (#166)
+		return nil, err
+	}
 	dbcursorerror := dbcursor.All(context.TODO(), &elems)
 
 	return elems, dbcursorerror

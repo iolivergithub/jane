@@ -120,6 +120,16 @@ JANE: Authentication: web false, rest false, x3270 false, session timeout 30m0s
 
 The authentication lines show the accounts used (`user jane`), never passwords. Jane warns if a login is required but there are no users, or if no signing key is configured. It creates the indexes on sessions (`itemid`, `parent`) at each start (1.6); if that fails it warns (`could not create the indexes on sessions`) and runs without them, only slower. Under systemd: `journalctl -u jane`.
 
+### Exit status
+
+| Status | Meaning | Under systemd |
+|---|---|---|
+| 0 | stopped normally (`systemctl stop`, Ctrl-C) | stays stopped |
+| 1, 2 | a failure that may be temporary, e.g. a listening port still in use (1), MongoDB or Mosquitto not reachable at start (2) | restarted every 5 s |
+| 78 | a **configuration error**: `config.yaml` (or its `auth:` section) missing or unparsable, the footer signing key (`signing: keyfile:`) not loadable, the Web UI's or REST API's TLS certificate or key not loadable | **not restarted**: `systemctl status jane` shows *failed*; fix the cause, then `systemctl restart jane` |
+
+The reason is always printed (on standard error for status 78, `JANE: configuration error: …`), so `journalctl -u jane` shows it. When the Web UI or REST API fails to start, a `SYS` `startup/FAILED` log entry is written as well (#161). 78 is `EX_CONFIG` from `sysexits.h`; other service managers (e.g. on Windows) can use it in the same way.
+
 ### The log
 
 Every operation is logged three ways: to the `log` collection in MongoDB, to MQTT topic `AS/<channel>`, and to `logging: logfilelocation` as CSV. The file is created with mode 640 and opened for each entry, so log rotation works. If MongoDB does not answer within 5 seconds the entry is reported on standard error (the journal) instead.

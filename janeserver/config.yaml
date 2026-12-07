@@ -14,6 +14,9 @@ messaging:
   portws: 8081
   clientid: asvrgo1
 
+#crt/key: temporary.crt and .key (REST and Web UI) are TEMPORARY EXAMPLE KEYS, published on GitHub,
+#with an expired certificate: replace them with your own before using HTTPS (usehttp: false).
+#See docs/hardening.md, step 3 (e.g. ECDSA P-384).
 #REST Interface Configuration
 rest:
   port: 8520
@@ -54,6 +57,8 @@ logging:
 #The key is a PEM private key: PKCS#8, PKCS#1 or SEC1; ML-DSA-44/65/87 (quantum-resistant, recommended; PKCS#8 seed-only),
 #RSA (PS256), ECDSA P-256/384/521 (ES256/384/512) or Ed25519 (EdDSA). The ephemeral key is ML-DSA-65.
 #e.g. openssl genpkey -algorithm ML-DSA-65 -provparam ml-dsa.output_formats=seed-only -out signing.key
+#     (OpenSSL 3.5 or later; with an older OpenSSL the fallback is ECDSA P-384, not quantum-resistant:
+#      openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-384 -out signing.key)
 #signing:
 #  keyfile: /etc/opt/jane/signing.key
 

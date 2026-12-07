@@ -76,7 +76,8 @@ func MeasuredState(el *tcg.EventLog) (State, error) {
 	st.Bank = strings.ToLower(alg.String())
 	events := el.Events(alg)
 
-	sb, err := extract.ParseSecurebootState(events, extract.TPMRegisterConfig)
+	// go-eventlog v0.0.3 takes options; the zero value keeps v0.0.2's checks (#165)
+	sb, err := extract.ParseSecurebootState(events, extract.TPMRegisterConfig, extract.Opts{})
 	if err != nil {
 		return st, fmt.Errorf("the event log's Secure Boot state could not be read: %w", err)
 	}

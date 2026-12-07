@@ -13,7 +13,7 @@
 |---|---|
 | Base | the official `mongo:8.0-noble` image (MongoDB 8.0 on Ubuntu 24.04) |
 | Added | Mosquitto (Ubuntu package), `janeserver`, `addjaneuser` (with `python3-argon2`, `python3-pymongo`) |
-| Configuration | `/etc/opt/jane/config.yaml` as shipped in the deb (`etc/debbuild/config.yaml`): MongoDB and the broker at `127.0.0.1`, listening on all interfaces, plain HTTP, no logins; the `REPLACE_ME` development certificate; `standardintents.json` and `standardobjects.json`; the jp skeletons (example provisioning files) in `/usr/share/doc/janeattestationengine/skeletons/` |
+| Configuration | `/etc/opt/jane/config.yaml` as shipped in the deb (`etc/debbuild/config.yaml`): MongoDB and the broker at `127.0.0.1`, listening on all interfaces, plain HTTP, no logins; the `REPLACE_ME` **temporary example** certificate and key (public on GitHub, certificate expired; unused while Jane runs on plain HTTP); `standardintents.json` and `standardobjects.json`; the jp skeletons (example provisioning files) in `/usr/share/doc/janeattestationengine/skeletons/` |
 | Started by | `/opt/jane/start.sh`: `mongod` and `mosquitto` in the background, then `janeserver` in the foreground once MongoDB answers, so the container stops when Jane does |
 | Log | `/var/log/jane/jane.log`; MongoDB's in `/var/log/mongod.log` |
 
@@ -27,7 +27,7 @@
 | 1883 | MQTT |
 | 8081 | MQTT over WebSockets (the Web UI's Live page) |
 
-**Unhardened, and meant to be:** everything runs as root in one container; no TLS; anonymous MQTT; MongoDB without an account; the development certificate; no logins; no volume unless you add one. See [Hardening](hardening.md) for what a real deployment needs.
+**Unhardened, and meant to be:** everything runs as root in one container; no TLS; anonymous MQTT; MongoDB without an account; the temporary example TLS key and certificate; no logins; no volume unless you add one. See [Hardening](hardening.md) for what a real deployment needs.
 
 **linux/amd64 only.** The image and the Kubernetes file are references for "standard" linux/amd64 machines, where they run. Anything else is up to the administrator of that system: the official `mongo` image exists only for linux/amd64 and linux/arm64, its MongoDB needs AVX on x86-64 (some VMs hide it from the guest: `grep -c avx /proc/cpuinfo`) and ARMv8.2-A on arm64. Use the files as a template there, e.g. with another MongoDB image or MongoDB outside the container.
 

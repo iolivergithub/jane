@@ -40,7 +40,10 @@ func GetResults() ([]structures.ID, error) {
 
 	filter := bson.D{{}} // Get all
 	options := options.Find().SetProjection(bson.D{{"itemid", 1}})
-	dbcursor, _ := datalayer.DB.Collection("results").Find(context.TODO(), filter, options)
+	dbcursor, err := datalayer.DB.Collection("results").Find(context.TODO(), filter, options)
+	if err != nil { // a nil cursor would panic below (#166)
+		return nil, err
+	}
 	dbcursorerror := dbcursor.All(context.TODO(), &results)
 
 	return results, dbcursorerror
@@ -51,7 +54,10 @@ func GetResultsAll() ([]structures.Result, error) {
 
 	filter := bson.D{{}} // Get all
 	options := options.Find().SetSort(bson.D{{"verifiedat", -1}}).SetLimit(2000)
-	dbcursor, _ := datalayer.DB.Collection("results").Find(context.TODO(), filter, options)
+	dbcursor, err := datalayer.DB.Collection("results").Find(context.TODO(), filter, options)
+	if err != nil { // a nil cursor would panic below (#166)
+		return nil, err
+	}
 	dbcursorerror := dbcursor.All(context.TODO(), &results)
 
 	return results, dbcursorerror
@@ -64,7 +70,10 @@ func GetResultsByElementID(eid string, maximumAmount int64) ([]structures.Result
 
 	filter := bson.D{{"elementid", eid}} // Get all   // TODO search for itemIDs only
 	options := options.Find().SetSort(bson.D{{"verifiedat", -1}}).SetLimit(maximumAmount)
-	dbcursor, _ := datalayer.DB.Collection("results").Find(context.TODO(), filter, options)
+	dbcursor, err := datalayer.DB.Collection("results").Find(context.TODO(), filter, options)
+	if err != nil { // a nil cursor would panic below (#166)
+		return nil, err
+	}
 	dbcursorerror := dbcursor.All(context.TODO(), &Results)
 
 	return Results, dbcursorerror

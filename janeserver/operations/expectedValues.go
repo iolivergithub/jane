@@ -77,7 +77,10 @@ func GetExpectedValues() ([]structures.ID, error) {
 
 	filter := bson.D{{}} // Get all
 	options := options.Find().SetProjection(bson.D{{"itemid", 1}})
-	dbcursor, _ := datalayer.DB.Collection("expectedvalues").Find(context.TODO(), filter, options)
+	dbcursor, err := datalayer.DB.Collection("expectedvalues").Find(context.TODO(), filter, options)
+	if err != nil { // a nil cursor would panic below (#166)
+		return nil, err
+	}
 	dbcursorerror := dbcursor.All(context.TODO(), &elems)
 
 	return elems, dbcursorerror
@@ -87,7 +90,10 @@ func GetExpectedValuesAll() ([]structures.ExpectedValue, error) {
 	var elems []structures.ExpectedValue
 
 	filter := bson.D{{}} // Get all
-	dbcursor, _ := datalayer.DB.Collection("expectedvalues").Find(context.TODO(), filter)
+	dbcursor, err := datalayer.DB.Collection("expectedvalues").Find(context.TODO(), filter)
+	if err != nil { // a nil cursor would panic below (#166)
+		return nil, err
+	}
 	dbcursorerror := dbcursor.All(context.TODO(), &elems)
 
 	return elems, dbcursorerror
@@ -114,7 +120,10 @@ func GetExpectedValuesByName(name string) ([]structures.ExpectedValue, error) {
 
 	// discard the error, the dbcursor.All will deal with that case
 	filter := bson.D{{"name", name}}
-	dbcursor, _ := datalayer.DB.Collection("expectedvalues").Find(context.TODO(), filter)
+	dbcursor, err := datalayer.DB.Collection("expectedvalues").Find(context.TODO(), filter)
+	if err != nil { // a nil cursor would panic below (#166)
+		return nil, err
+	}
 	dbcursorerror := dbcursor.All(context.TODO(), &elems)
 
 	return elems, dbcursorerror
@@ -126,7 +135,10 @@ func GetExpectedValuesByPolicy(name string) ([]structures.ExpectedValue, error) 
 
 	// discard the error, the dbcursor.All will deal with that case
 	filter := bson.D{{"intentid", name}}
-	dbcursor, _ := datalayer.DB.Collection("expectedvalues").Find(context.TODO(), filter)
+	dbcursor, err := datalayer.DB.Collection("expectedvalues").Find(context.TODO(), filter)
+	if err != nil { // a nil cursor would panic below (#166)
+		return nil, err
+	}
 	dbcursorerror := dbcursor.All(context.TODO(), &elems)
 
 	return elems, dbcursorerror
@@ -138,7 +150,10 @@ func GetExpectedValuesByElement(name string) ([]structures.ExpectedValue, error)
 
 	// discard the error, the dbcursor.All will deal with that case
 	filter := bson.D{{"elementid", name}}
-	dbcursor, _ := datalayer.DB.Collection("expectedvalues").Find(context.TODO(), filter)
+	dbcursor, err := datalayer.DB.Collection("expectedvalues").Find(context.TODO(), filter)
+	if err != nil { // a nil cursor would panic below (#166)
+		return nil, err
+	}
 	dbcursorerror := dbcursor.All(context.TODO(), &elems)
 
 	return elems, dbcursorerror

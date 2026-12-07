@@ -5,14 +5,14 @@ go 1.27.0
 // Library modules in this repository (lib/), used through replace so they
 // are never downloaded
 require (
-	github.com/eclipse/paho.mqtt.golang v1.5.1
-	github.com/google/go-eventlog v0.0.2
+	github.com/eclipse/paho.mqtt.golang v1.5.2
+	github.com/google/go-eventlog v0.0.3
 	github.com/google/go-tpm v0.9.8
 	github.com/google/uuid v1.6.0
 	github.com/iolivergithub/jane/lib/janeapi v0.0.0 // types and formats shared with jp over the REST API
 	github.com/iolivergithub/jane/lib/localnames v0.0.0 // multicast DNS for <name>.local (#127)
 	github.com/iolivergithub/jane/lib/uefi v0.0.0 // UEFI variables and measured state, shared with jp
-	github.com/labstack/echo/v4 v4.16.4
+	github.com/labstack/echo/v4 v4.16.6
 	github.com/miekg/pkcs11 v1.1.2
 	github.com/mitchellh/mapstructure v1.5.0
 	github.com/racingmars/go3270 v0.9.13
@@ -38,7 +38,7 @@ require (
 	github.com/xdg-go/scram v1.2.0 // indirect
 	github.com/xdg-go/stringprep v1.0.4 // indirect
 	github.com/youmark/pkcs8 v0.0.0-20240726163527-a2c0da244d78 // indirect
-	golang.org/x/net v0.62.0 // indirect
+	golang.org/x/net v0.63.0 // indirect
 	golang.org/x/sync v0.25.0 // indirect
 	golang.org/x/sys v0.50.0 // indirect
 	golang.org/x/text v0.44.0 // indirect

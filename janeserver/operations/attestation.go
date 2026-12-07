@@ -3,6 +3,7 @@ package operations
 import (
 	"fmt"
 
+	"a10/logging"
 	"a10/structures"
 	"a10/utilities"
 )
@@ -72,7 +73,9 @@ func Attest(element structures.Element, endpointname string, intent structures.I
 
 	timing := structures.Timing{claimTimerStart, claimTimerFinish}
 	header := structures.ClaimHeader{element, intent, endpointname, endpoint, session, timing, aps, ips}
-	footer, _ := hashAndSignClaim(hashablePartClaim{bodytype, header, body})
+	// A signing failure leaves the footer empty; the claim is stored anyway and the
+	// failure is logged against it once it has an ID (Step 6, #160).
+	footer, signerr := hashAndSignClaim(hashablePartClaim{bodytype, header, body})
 
 	c := structures.Claim{"", bodytype, header, body, footer}
 
@@ -82,6 +85,9 @@ func Attest(element structures.Element, endpointname string, intent structures.I
 	cid, err := AddClaim(c) // cid a string with the claim ID
 	if err != nil {
 		return "", fmt.Errorf("Error adding claim, session %v might still be open: %w", sid, err)
+	}
+	if signerr != nil {
+		logging.MakeLogEntry("C", "sign/FAILED", cid, "claim", fmt.Sprintf("footer not signed: %v", signerr))
 	}
 
 	//fmt.Printf("Added claim %v\n", cid)

@@ -28,6 +28,10 @@ func StartRESTInterface(ctx context.Context) {
 	// from X-Forwarded-For/X-Real-IP headers, which any client can set (#89).
 	router.IPExtractor = echo.ExtractIPDirect()
 
+	// A panic in a handler gives the client a 500 and its stack on stdout (the journal),
+	// instead of a dropped connection (#167). First, so it covers the other middleware too.
+	router.Use(middleware.Recover())
+
 	//not necessary, but I will keep this here because this is now my example of how to use middlewares
 	//in echo, plus the import declaration above
 	router.Use(middleware.GzipWithConfig(middleware.GzipConfig{Level: 5}))
@@ -62,7 +66,9 @@ func StartRESTInterface(ctx context.Context) {
 		logging.MakeLogEntry("SYS", "startup", configuration.ConfigData.System.Name, "RESTAPI", msg)
 		go func() {
 			if err := router.Start(addr); err != nil && err != http.ErrServerClosed {
-				router.Logger.Fatal("shutting down the server")
+				msg := fmt.Sprintf("REST HTTP failed to start on %v: %v", addr, err)
+				logging.MakeLogEntry("SYS", "startup/FAILED", configuration.ConfigData.System.Name, "RESTAPI", msg)
+				router.Logger.Fatal(msg) // exit 1: may be temporary (e.g. port in use), systemd restarts Jane
 			}
 		}()
 	} else {
@@ -73,7 +79,10 @@ func StartRESTInterface(ctx context.Context) {
 			// hybrid post-quantum key exchange (X25519MLKEM768) is always available (#163).
 			cert, err := tls.LoadX509KeyPair(crt, key)
 			if err != nil {
-				router.Logger.Fatal(fmt.Sprintf("loading TLS certificate and key: %v", err))
+				// a configuration error: exit 78, not restarted by systemd (#161)
+				msg := fmt.Sprintf("REST HTTPS cannot load TLS certificate %v and key %v: %v", crt, key, err)
+				logging.MakeLogEntry("SYS", "startup/FAILED", configuration.ConfigData.System.Name, "RESTAPI", msg)
+				configuration.ConfigErrorExit("%v", msg)
 			}
 			router.TLSServer.Addr = addr
 			router.TLSServer.TLSConfig = &tls.Config{
@@ -82,7 +91,9 @@ func StartRESTInterface(ctx context.Context) {
 				NextProtos:   []string{"h2"}, // as router.StartTLS
 			}
 			if err := router.StartServer(router.TLSServer); err != nil && err != http.ErrServerClosed {
-				router.Logger.Fatal("shutting down the server")
+				msg := fmt.Sprintf("REST HTTPS failed to start on %v: %v", addr, err)
+				logging.MakeLogEntry("SYS", "startup/FAILED", configuration.ConfigData.System.Name, "RESTAPI", msg)
+				router.Logger.Fatal(msg) // exit 1: may be temporary (e.g. port in use), systemd restarts Jane
 			}
 		}()
 	}

@@ -9,6 +9,9 @@ StartLimitIntervalSec=0
 Type=simple
 Restart=always
 RestartSec=5
+# 78: a configuration error (configuration file, signing key, TLS certificate or key) that a
+# restart cannot fix; Jane stays stopped until it is fixed and restarted by hand (#161)
+RestartPreventExitStatus=78
 User=jane
 Group=jane
 EnvironmentFile=-/etc/opt/jane/jane.env

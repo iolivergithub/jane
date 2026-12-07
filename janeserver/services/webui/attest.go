@@ -2,6 +2,7 @@ package webui
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"strings"
 
@@ -66,18 +67,39 @@ func processAttest(c echo.Context) error {
 		logging.MakeLogEntry("UI", "attest", "", "form", "attest form could not be read: "+err.Error())
 	}
 
-	// split the EidEpn into its constituent parts
+	// split the EidEpn into its constituent parts: "<eid>,<endpoint name>"
+	// Each failure below is logged and goes back to the attest page (#168).
 
-	eid := strings.Split(attreq.EidEpn, ",")[0]
-	epn := strings.Split(attreq.EidEpn, ",")[1]
+	eid, epn, ok := strings.Cut(attreq.EidEpn, ",")
+	if !ok || eid == "" || epn == "" {
+		logging.MakeLogEntry("UI", "attest", "", "form", fmt.Sprintf("element and endpoint %q not of the form <element>,<endpoint>", attreq.EidEpn))
+		return c.Redirect(http.StatusSeeOther, "/attest")
+	}
 
 	// Get the objects
-	e, _ := operations.GetElementByItemID(eid)
-	p, _ := operations.GetIntentByItemID(attreq.Pid)
+	e, err := operations.GetElementByItemID(eid)
+	if err != nil {
+		logging.MakeLogEntry("UI", "attest", eid, "element", "element not found: "+err.Error())
+		return c.Redirect(http.StatusSeeOther, "/attest")
+	}
+	p, err := operations.GetIntentByItemID(attreq.Pid)
+	if err != nil {
+		logging.MakeLogEntry("UI", "attest", attreq.Pid, "intent", "intent not found: "+err.Error())
+		return c.Redirect(http.StatusSeeOther, "/attest")
+	}
 
 	// Open a session
-	sid, _ := operations.OpenSession(attreq.Msg)
-	s, _ := operations.GetSessionByItemID(sid)
+	sid, err := operations.OpenSession(attreq.Msg)
+	if err != nil {
+		logging.MakeLogEntry("UI", "attest", "", "session", "session could not be opened: "+err.Error())
+		return c.Redirect(http.StatusSeeOther, "/attest")
+	}
+	s, err := operations.GetSessionByItemID(sid)
+	if err != nil {
+		logging.MakeLogEntry("UI", "attest", sid, "session", "session could not be read: "+err.Error())
+		_ = operations.CloseSession(sid)
+		return c.Redirect(http.StatusSeeOther, "/attest")
+	}
 
 	// Intent parameters from the page (JSON object) are passed as the additional parameters,
 	// rule parameters (JSON object) are passed to every selected rule
@@ -105,6 +127,8 @@ func processAttest(c echo.Context) error {
 	// for the moment, let's go back to the attest page
 
 	if err != nil {
+		logging.MakeLogEntry("UI", "attest", eid, "element", "attestation failed: "+err.Error())
+		_ = operations.CloseSession(sid)
 		return c.Redirect(http.StatusSeeOther, "/attest")
 	}
 
@@ -122,13 +146,22 @@ func processAttest(c echo.Context) error {
 	// And now we continue with the verification
 	// first we need the claim just generated
 
-	cl, _ := operations.GetClaimByItemID(cid)
+	cl, err := operations.GetClaimByItemID(cid)
+	if err != nil {
+		logging.MakeLogEntry("UI", "attest", cid, "claim", "claim could not be read for verification: "+err.Error())
+		_ = operations.CloseSession(sid)
+		return c.Redirect(http.StatusSeeOther, "/claim/"+cid)
+	}
 
 	// And perform the verifications  <--- note the plural
 	// This bit could be parallelised
 
 	for _, rn := range attreq.Rn {
-		r, _ := operations.GetRule(rn)
+		r, err := operations.GetRule(rn)
+		if err != nil { // an unknown rule has no call function: skip it rather than panic
+			logging.MakeLogEntry("UI", "attest", rn, "rule", "rule not found, not run: "+err.Error())
+			continue
+		}
 
 		operations.Verify(cl, r, s, rps)
 

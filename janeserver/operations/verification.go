@@ -3,6 +3,7 @@ package operations
 import (
 	"fmt"
 
+	"a10/logging"
 	"a10/structures"
 	"a10/utilities"
 )
@@ -112,7 +113,9 @@ func Verify(claim structures.Claim, rule structures.Rule, session structures.Ses
 
 	// Step 5 ******************************************************
 
-	footer, _ := hashAndSignResult(hashablePartResult{claim.ItemID, claim.Footer, session, eid, ev, rps, returnedMSG, rule.Name, verifiedAt, returnedRV})
+	// A signing failure leaves the footer empty; the result is stored anyway and the
+	// failure is logged against it once it has an ID (Step 6, #160).
+	footer, signerr := hashAndSignResult(hashablePartResult{claim.ItemID, claim.Footer, session, eid, ev, rps, returnedMSG, rule.Name, verifiedAt, returnedRV})
 	r := structures.Result{"", claim.ItemID, claim.Footer, session, eid, ev, rps, returnedMSG, rule.Name, verifiedAt, returnedRV, footer}
 
 	// Step 6 ******************************************************
@@ -123,6 +126,9 @@ func Verify(claim structures.Claim, rule structures.Rule, session structures.Ses
 	rid, err := AddResult(r) // cid a string with the claim ID
 	if err != nil {
 		return "", structures.NoResult, fmt.Errorf("Error adding result, session %v might still be open: %v", sid, err)
+	}
+	if signerr != nil {
+		logging.MakeLogEntry("R", "sign/FAILED", rid, "result", fmt.Sprintf("footer not signed: %v", signerr))
 	}
 
 	// Step 7 ******************************************************

@@ -1,3 +1,9 @@
+TEMPORARY EXAMPLE CERTIFICATE - DO NOT USE.
+Its private key is published on GitHub with Jane, and it expired on 20 June 2025. It
+exists only so that HTTPS can be tried out. Replace it with your own key and
+certificate: see docs/hardening.md, step 3.
+(RSA-2048. Text before the BEGIN line is ignored by PEM readers.)
+
 -----BEGIN CERTIFICATE-----
 MIIEBTCCAu2gAwIBAgIUDrqpf0GSBBBR4je23TbLOyrYK0YwDQYJKoZIhvcNAQEL
 BQAwgZExCzAJBgNVBAYTAkZJMRgwFgYDVQQIDA9KeXbDg8Kkc2t5bMODwqQxGDAW

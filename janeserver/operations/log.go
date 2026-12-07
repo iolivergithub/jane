@@ -21,7 +21,10 @@ func GetLogEntries(maximumAmount int64) ([]structures.LogEntry, error) {
 	filter := bson.D{{}} // Get all
 
 	options := options.Find().SetSort(bson.D{{"timestamp", -1}}).SetLimit(maximumAmount)
-	dbcursor, _ := datalayer.DB.Collection("log").Find(context.TODO(), filter, options)
+	dbcursor, err := datalayer.DB.Collection("log").Find(context.TODO(), filter, options)
+	if err != nil { // a nil cursor would panic below (#166)
+		return nil, err
+	}
 	dbcursorerror := dbcursor.All(context.TODO(), &logentries)
 
 	return logentries, dbcursorerror
@@ -37,7 +40,10 @@ func GetLogEntriesSince(duration string) ([]structures.LogEntry, error) {
 
 	options := options.Find().SetSort(bson.D{{"timestamp", -1}})
 
-	dbcursor, _ := datalayer.DB.Collection("log").Find(context.TODO(), filter, options)
+	dbcursor, err := datalayer.DB.Collection("log").Find(context.TODO(), filter, options)
+	if err != nil { // a nil cursor would panic below (#166)
+		return nil, err
+	}
 	dbcursorerror := dbcursor.All(context.TODO(), &logentries)
 
 	return logentries, dbcursorerror

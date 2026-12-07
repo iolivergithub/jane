@@ -65,7 +65,7 @@ The packaged configuration runs as it is: HTTP, no logins, MongoDB and Mosquitto
 | `/opt/jane/jane-forensics` | reads an element's history through the REST API and writes it as an HTML timeline marking what changed and when (see [jane-forensics](jane-forensics.md)) |
 | `/etc/opt/jane/config.yaml` | configuration: every option, optional ones commented out, all logins off |
 | `/etc/opt/jane/jane.env` | environment for janeserver (MongoDB and MQTT accounts), all commented out |
-| `/etc/opt/jane/REPLACE_ME.key`, `.crt` | placeholder TLS key and certificate, only used when you switch to HTTPS; replace them (see [Hardening](hardening.md#3-your-own-tls-key-and-certificate)) |
+| `/etc/opt/jane/REPLACE_ME.key`, `.crt` | **temporary example TLS key and certificate — do not use**: the private key is published on GitHub and the certificate expired on 20 June 2025 (RSA-2048). Only read when you switch to HTTPS; replace them first (see [Hardening](hardening.md#3-your-own-tls-key-and-certificate)) |
 | `/etc/opt/jane/standardintents.json` | the standard intents matching this version, for loading by hand if downloading them fails |
 | `/etc/opt/jane/standardobjects.json` | the standard opaque objects matching this version (since 1.5.6, #102), likewise |
 | `/lib/systemd/system/jane.service` | runs janeserver as the `jane` user, sandboxed |
@@ -122,14 +122,14 @@ Every install and upgrade of jane sets these, so wrong owners left from earlier 
 | Environment file | `/etc/opt/jane/jane.env` | `/etc/opt/jane/tarzan.env` |
 | Started on install | no (enabled) | yes |
 | Restarted on upgrade | no: restart it yourself | yes |
-| Restarts after failure | every 5 s | every 5 s |
+| Restarts after failure | every 5 s, except after a configuration error (exit status 78) | every 5 s |
 
 ```bash
 systemctl start|stop|restart|status jane      # the same for tarzan
 journalctl -u jane                            # its output; -f to follow
 ```
 
-`jane.service` starts after the network, MongoDB (`mongod.service`) and Mosquitto, when they are on the same machine. Until it can reach both it exits and is restarted every 5 seconds.
+`jane.service` starts after the network, MongoDB (`mongod.service`) and Mosquitto, when they are on the same machine. Until it can reach both it exits and is restarted every 5 seconds. A configuration error — `config.yaml`, the signing key, or a TLS certificate or key that cannot be loaded — exits with status 78, which `jane.service` does not restart (`RestartPreventExitStatus=78`): `systemctl status jane` shows *failed* and `journalctl -u jane` the reason; fix it and `systemctl restart jane`. See [Running](running.md#exit-status).
 
 **Environment files.** systemd reads them (`EnvironmentFile=`), not Jane or tarzan; the programs only see the variables. Format: `KEY=value`, one per line, `#` for comments; quote values containing spaces or `#`. A missing file is fine. After editing: `systemctl restart jane` (or `tarzan`). The variables are listed in [Running](running.md#all-environment-variables).
 
