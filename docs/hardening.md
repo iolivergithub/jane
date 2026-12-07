@@ -1,11 +1,18 @@
 # Hardening
 
-The [Quick start](quickstart.md) leaves Jane open: HTTP everywhere, no logins, anonymous database and broker, a TLS key that is published on GitHub, and a signing key that changes at every restart. This page closes those one at a time. The steps are independent: do the ones that matter for your setup, in any order, and check each before moving on.
+The [Quick start](quickstart.md) leaves Jane open: HTTP everywhere, no logins, anonymous database and broker, a **temporary example TLS key and certificate** that are published on GitHub (and the certificate expired), and a signing key that changes at every restart. This page closes those one at a time. The steps are independent: do the ones that matter for your setup, in any order, and check each before moving on.
 
 ## Read this first
 
 - **Jane is research software.** Error handling is incomplete in places and it has not had a security review. Use in production: don't, yet.
-- The TLS key and certificate shipped as `REPLACE_ME.key`/`.crt` (and `temporary.key`/`.crt` in the source tree) have been public for years. They are placeholders; never rely on them.
+- **Jane ships with TEMPORARY EXAMPLE KEYS.** These are for trying Jane out only; replace them before Jane is used for anything else (step 3, #170):
+
+  | File | Where it ends up |
+  |---|---|
+  | `etc/debbuild/REPLACE_ME.key`, `REPLACE_ME.crt` | `/etc/opt/jane/` from the jane deb; the Windows zip; the Docker image |
+  | `janeserver/temporary.key`, `temporary.crt` | the source tree, used by `janeserver/config.yaml` when running from it |
+
+  Their private keys are **published on GitHub**, so anyone can impersonate a Jane that uses them; the certificate **expired on 20 June 2025**; the keys are RSA-2048. Each file starts with a "TEMPORARY EXAMPLE … DO NOT USE" header. They are only read when HTTPS is switched on (`usehttp: false`). Likewise, without `signing: keyfile:` the footer signing key is temporary: a new ML-DSA-65 key at every start (step 6).
 - tarzan speaks plain HTTP and has no authentication of its own (issue #58). Anyone who can reach its port can ask it for quotes and logs.
 - Never run tarzan with `-unsafe`.
 
@@ -44,10 +51,10 @@ To use it from elsewhere, keep it on 127.0.0.1 and tunnel: `ssh -L 3270:127.0.0.
 
 ## 3. Your own TLS key and certificate
 
-Make a key and certificate (from your CA, or self-signed for a lab):
+This replaces the temporary example key and certificate (`REPLACE_ME.key`/`.crt`), which are public and expired (see [Read this first](#read-this-first)). Make a key and certificate (from your CA, or self-signed for a lab), here ECDSA P-384 (#171):
 
 ```bash
-sudo openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -days 825 \
+sudo openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-384 -nodes -days 825 \
   -keyout /etc/opt/jane/jane.key -out /etc/opt/jane/jane.crt -subj "/CN=jane.example" \
   -addext "subjectAltName=DNS:jane.example"
 sudo chown root:jane /etc/opt/jane/jane.key /etc/opt/jane/jane.crt
@@ -67,7 +74,7 @@ web:
   usehttp: false
 ```
 
-- Jane accepts TLS 1.3 only (#163), which always offers Go's hybrid post-quantum key exchange (X25519MLKEM768); clients that only speak TLS 1.2 cannot connect. The certificate itself can stay EC or RSA: it only has to resist forgery at the time of the connection, and the key exchange is what protects recorded traffic. See [Cryptography](cryptography.md#connections).
+- Jane accepts TLS 1.3 only (#163), which always offers Go's hybrid post-quantum key exchange (X25519MLKEM768); clients that only speak TLS 1.2 cannot connect. The certificate itself is classical (P-384 recommended; RSA-3072 or larger also works): it only has to resist forgery at the time of the connection, the key exchange is what protects recorded traffic, and browsers do not accept ML-DSA certificates yet. See [Cryptography](cryptography.md#connections).
 - jp must then use `https://` in `attestationserver:`. For a self-signed certificate, on Linux/BSD run jp with `SSL_CERT_FILE=/path/to/jane.crt`; on Windows add the certificate to the system store.
 - **The Live page:** a page loaded over HTTPS may only open secure WebSockets (`wss://`), so Mosquitto's WebSocket listener needs TLS too (step 8), or the Live page stops updating.
 
@@ -135,7 +142,13 @@ signing:
   keyfile: /etc/opt/jane/signing.key
 ```
 
-This needs OpenSSL 3.5 or later; with an older OpenSSL, an EC key (`-algorithm EC -pkeyopt ec_paramgen_curve:P-256`) works but is not quantum-resistant. Keeping the public key and the key ID somewhere verifiers can find them is up to you. See [Signing](signing.md).
+ML-DSA is the recommended key; this needs OpenSSL 3.5 or later. With an older OpenSSL, use ECDSA P-384 as the fallback (#172) — it works, but is not quantum-resistant:
+
+```bash
+sudo openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-384 -out /etc/opt/jane/signing.key
+```
+
+The home page then shows key type `ECDSA-P-384` and a *not quantum-resistant* badge; replace it with an ML-DSA key once OpenSSL 3.5 is available. Keeping the public key and the key ID somewhere verifiers can find them is up to you. See [Signing](signing.md).
 
 **Check:** on the Web UI home page, the **Signing** tab shows key source `file`, key type `ML-DSA-65`, a green *quantum-resistant* badge and the key ID.
 

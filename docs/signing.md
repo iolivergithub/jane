@@ -21,7 +21,9 @@ Set `signing: keyfile:` in `config.yaml` to a PEM private key (PKCS#8, PKCS#1 or
 openssl genpkey -algorithm ML-DSA-65 -provparam ml-dsa.output_formats=seed-only -out signing.key
 ```
 
-Jane (Go) reads only the seed-only PKCS#8 form. OpenSSL's default form holds both the seed and the expanded key and is refused at start-up with a message saying so; convert such a key with `openssl pkey -in old.key -provparam ml-dsa.output_formats=seed-only -out signing.key`. Changing the key changes the `kid`; footers already stored keep their old `alg` and `kid` and are not re-signed.
+With OpenSSL older than 3.5, which cannot make ML-DSA keys, use **ECDSA P-384** as the fallback (#172): `openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-384 -out signing.key` (`alg` `ES384`; not quantum-resistant — replace it with ML-DSA when you can).
+
+Jane (Go) reads only the seed-only PKCS#8 form of ML-DSA keys. OpenSSL's default form holds both the seed and the expanded key and is refused at start-up with a message saying so; convert such a key with `openssl pkey -in old.key -provparam ml-dsa.output_formats=seed-only -out signing.key`. Changing the key changes the `kid`; footers already stored keep their old `alg` and `kid` and are not re-signed.
 
 If a footer cannot be signed, the item is still stored, with an empty footer, and the error goes to Jane's log against the item (#160): `C` `sign/FAILED` for a claim, `R` `sign/FAILED` for a result, `S` `close/SIGNFAILED` for a session.
 

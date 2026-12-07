@@ -65,7 +65,7 @@ The packaged configuration runs as it is: HTTP, no logins, MongoDB and Mosquitto
 | `/opt/jane/jane-forensics` | reads an element's history through the REST API and writes it as an HTML timeline marking what changed and when (see [jane-forensics](jane-forensics.md)) |
 | `/etc/opt/jane/config.yaml` | configuration: every option, optional ones commented out, all logins off |
 | `/etc/opt/jane/jane.env` | environment for janeserver (MongoDB and MQTT accounts), all commented out |
-| `/etc/opt/jane/REPLACE_ME.key`, `.crt` | placeholder TLS key and certificate, only used when you switch to HTTPS; replace them (see [Hardening](hardening.md#3-your-own-tls-key-and-certificate)) |
+| `/etc/opt/jane/REPLACE_ME.key`, `.crt` | **temporary example TLS key and certificate — do not use**: the private key is published on GitHub and the certificate expired on 20 June 2025 (RSA-2048). Only read when you switch to HTTPS; replace them first (see [Hardening](hardening.md#3-your-own-tls-key-and-certificate)) |
 | `/etc/opt/jane/standardintents.json` | the standard intents matching this version, for loading by hand if downloading them fails |
 | `/etc/opt/jane/standardobjects.json` | the standard opaque objects matching this version (since 1.5.6, #102), likewise |
 | `/lib/systemd/system/jane.service` | runs janeserver as the `jane` user, sandboxed |

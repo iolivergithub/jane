@@ -19,7 +19,10 @@ no Windows service wrapper; a Windows administrator sets it up.
                           and must be changed for Windows
   jane.env                environment variables (MongoDB and MQTT accounts),
                           read by systemd on Linux; set them in Windows instead
-  REPLACE_ME.crt, .key    development certificate and key: replace them
+  REPLACE_ME.crt, .key    TEMPORARY EXAMPLE certificate and key - DO NOT USE:
+                          the private key is published on GitHub and the
+                          certificate has expired; replace them before
+                          switching to HTTPS (docs/hardening.md, step 3)
   standardintents.json    backup copy of the standard intents
   standardobjects.json    backup copy of the standard opaque objects
   skeletons\              example provisioning files for jp (in the tarzan
