@@ -1,8 +1,10 @@
 # Cryptography
 
-This page lists every cryptographic algorithm Jane, tarzan, jp and the other tools use, what each is used for, and where Jane stands on post-quantum cryptography (PQC). It describes 1.7.0.
+This page lists every cryptographic algorithm Jane, tarzan, jp and the other tools use, what each is used for, and where Jane stands on post-quantum cryptography (PQC). It describes 1.7.1.
 
 - [Post-quantum statement](#post-quantum-statement)
+- [Key sizes and NIST IR 8547](#key-sizes-and-nist-ir-8547)
+- [Temporary example keys](#temporary-example-keys)
 - [Requirements](#requirements)
 - [janeserver](#janeserver)
 - [tarzan](#tarzan)
@@ -26,9 +28,31 @@ Jane cannot make the evidence it verifies quantum-resistant:
 - **TPM quotes, GetTime results and the TPM's keys are classical.** The TPM signs with its attestation key (RSA-2048 as jp provisions it) and the EK is RSA or ECC. Jane only checks what the TPM produces; it does not choose how the TPM signs. TPM 2.0 Library specification 1.85 (2026) adds ML-DSA and ML-KEM to TPMs, and Jane will accept that evidence once such TPMs, and support for them in go-tpm, exist.
 - **EK certificates are signed by the TPM manufacturers** with RSA or ECDSA. Jane checks them as they are; it already recognises ML-DSA-signed certificates.
 - **Connections to MongoDB and Mosquitto** use a post-quantum key exchange only if those servers support it (see [Connections](#connections)).
-- **TLS certificates** (Jane's own, and those of issuer URLs) are RSA or EC. That is enough for now: a certificate only has to resist forgery at the time of the connection, and the key exchange protects recorded traffic.
+- **TLS certificates** (Jane's own, and those of issuer URLs) are RSA or EC; for Jane's own, ECDSA P-384 is recommended (see [Hardening](hardening.md#3-your-own-tls-key-and-certificate)). That is enough for now: a certificate only has to resist forgery at the time of the connection, and the key exchange protects recorded traffic.
 
 So a verdict from Jane is today only as quantum-resistant as its evidence: Jane's own signature on a result can be ML-DSA, but the quote it checked is RSA. Footers made before 1.7.0, or with a classical key, stay classical; Jane does not re-sign them.
+
+## Key sizes and NIST IR 8547
+
+NIST IR 8547, *Transition to Post-Quantum Cryptography Standards*, final version of 27 October 2026, **deprecates every quantum-vulnerable public-key algorithm after 2030 and disallows them after 2035, at every key size**: RSA and ECDSA signatures, EdDSA, and RSA, Diffie-Hellman and ECDH key establishment. Unlike the November 2024 draft, which deprecated only 112-bit parameter sets such as RSA-2048, this includes RSA-3072, P-256, P-384 and Ed25519. "Deprecated" means the algorithm may still be used but the data owner has to examine the risk and decide; "disallowed" means it may no longer be used under NIST standards and guidelines (#173).
+
+What this means for Jane:
+
+- **Larger classical keys are not a migration.** Moving from RSA-2048 (about 112-bit classical strength) to RSA-3072 or P-256 (128) or P-384 (192) protects better against classical attacks but changes nothing on NIST's timeline. Only ML-DSA (signatures) and ML-KEM (key establishment) are on that path.
+- **Where Jane chooses, it chooses accordingly:**
+
+  | Key | Recommended | Fallback |
+  |---|---|---|
+  | Footer signing key (`signing: keyfile:`) | ML-DSA-65 (or -44/-87); the ephemeral key is ML-DSA-65 | ECDSA P-384, if OpenSSL is older than 3.5 (not quantum-resistant) |
+  | TLS key exchange (Web UI, REST) | X25519MLKEM768, offered on every connection | — |
+  | TLS certificate (Web UI, REST) | ECDSA P-384 | RSA-3072 or larger |
+
+- **Where Jane does not choose, it does not change anything.** The TPM's keys (EK and AK, mostly RSA-2048 or ECC P-256), its quote and GetTime signatures, credential activation to the EK and the manufacturers' EK certificates are what the TPMs and their makers provide. Moving them to larger keys or to ML-DSA/ML-KEM is up to the TPMs (TPM 2.0 Library 1.85), not Jane. Jane verifies RSA AKs of any size; ECC AKs and ECC EK checks remain unsupported.
+- **Classical keys still work.** Jane accepts RSA, ECDSA and Ed25519 footer keys with a warning, and does not refuse any key size Go accepts; whether to keep using them until 2030/2035 is the operator's decision.
+
+## Temporary example keys
+
+Jane ships with **temporary example keys**, for trying HTTPS out only (#170): `REPLACE_ME.key`/`.crt` (installed in `/etc/opt/jane/` by the deb, and in the Windows zip and the Docker image) and `temporary.key`/`.crt` (source tree). They are RSA-2048, their private keys are published on GitHub, and the certificate expired on 20 June 2025. They are not part of Jane's cryptography in any real deployment: replace them before switching HTTPS on (see [Hardening](hardening.md#read-this-first)). The footer signing key is temporary in another way: without `signing: keyfile:`, Jane makes a new ML-DSA-65 key at every start.
 
 ## Requirements
 
@@ -129,8 +153,8 @@ To see what a connection negotiated: in Chrome or Firefox, the page's security d
 |---|---|---|
 | ML-DSA-44/65/87 | Jane's footers (recommended, ephemeral default); EK certificates, if signed so | yes |
 | ML-KEM-768 (in X25519MLKEM768) | TLS key exchange to the Web UI and REST API | yes (hybrid) |
-| RSA-2048 (RSASSA, PSS, OAEP) | TPM AK and EK, quote and GetTime signatures, credential activation, classical footer keys, certificates | no |
-| ECDSA, ECDH (P-256/384/521), X25519, Ed25519 | ECC EKs, EK certificates, classical footer keys, TLS certificates, TLS key exchange on its own | no |
+| RSA-2048 (RSASSA, PSS, OAEP) | TPM AK and EK, quote and GetTime signatures, credential activation, classical footer keys, certificates; the temporary example TLS key | no; deprecated after 2030 by NIST IR 8547 |
+| ECDSA, ECDH (P-256/384/521), X25519, Ed25519 | ECC EKs, EK certificates, classical footer keys (P-384 is the recommended fallback), TLS certificates (P-384 recommended), TLS key exchange on its own | no; deprecated after 2030 by NIST IR 8547, at every size |
 | SHA-256, SHA-384, SHA-512, SHAKE128/256 | footer hashes, key IDs, PCRs, event logs, API keys, fingerprints, nonces | yes, at the output sizes used |
 | SHA-1 | SHA-1 PCR banks, old EK certificate signatures (accepted as the TPM or manufacturer made them) | broken classically; avoid where there is a choice |
 | Argon2id | Web UI passwords | yes |
