@@ -121,12 +121,21 @@ func withKey(t *testing.T, key crypto.Signer, alg string) {
 		t.Fatal(err)
 	}
 	path := filepath.Join(t.TempDir(), "k.pem")
-	os.WriteFile(path, pem.EncodeToMemory(&pem.Block{Type: "PRIVATE KEY", Bytes: der}), 0600)
+	if err := os.WriteFile(path, pem.EncodeToMemory(&pem.Block{Type: "PRIVATE KEY", Bytes: der}), 0600); err != nil {
+		t.Fatal(err)
+	}
 
 	s, err := load(path)
 	if err != nil {
 		t.Fatal(err)
 	}
+	signAndVerify(t, s, key.Public(), alg)
+}
+
+// signAndVerify installs s as the signing key, signs a payload with HashAndSign and checks the
+// footer against pub.
+func signAndVerify(t *testing.T, s *signerState, pub crypto.PublicKey, alg string) {
+	t.Helper()
 	once.Do(func() {})      // consume the once so HashAndSign does not re-initialise
 	state, initErr = s, nil // and install the test key
 
@@ -138,7 +147,7 @@ func withKey(t *testing.T, key crypto.Signer, alg string) {
 	if f.Alg != alg {
 		t.Fatalf("alg %v want %v", f.Alg, alg)
 	}
-	verify(t, key.Public(), payload, f)
+	verify(t, pub, payload, f)
 
 	// tampering with the payload must change the hash
 	payload["t"] = int64(1760344800123456788)
@@ -173,20 +182,48 @@ func TestSignMLDSA(t *testing.T) {
 	}
 }
 
-// OpenSSL 3.5 writes ML-DSA keys with both seed and expanded key by default; Go reads only the
-// seed form, and its error says how to convert. Jane must pass that message on.
-func TestMLDSAKeyNotSeedOnly(t *testing.T) {
-	k, _ := mldsa.GenerateKey(mldsa.MLDSA65())
-	der, _ := x509.MarshalPKCS8PrivateKey(k)
-	// the private key OCTET STRING ends the DER: 0x04 0x22 0x80 0x20 <32-byte seed>;
-	// turn its content into a SEQUENCE tag to look like OpenSSL's seed-priv form
-	der[len(der)-34] = 0x30
-	path := filepath.Join(t.TempDir(), "k.pem")
-	os.WriteFile(path, pem.EncodeToMemory(&pem.Block{Type: "PRIVATE KEY", Bytes: der}), 0600)
-	_, err := load(path)
+// Real keys made by OpenSSL 3.5.4, in testdata/ (#169; test-only, public, they sign nothing):
+// mldsa65-both.pem is an ML-DSA-65 key in OpenSSL's default form (seed and expanded key),
+// mldsa65-seed.pem the same key converted to the seed-only form with the command in
+// docs/signing.md, mldsa65-pub.pem its public key as OpenSSL writes it. opensslMLDSA65Kid is
+// the key ID computed by OpenSSL: openssl pkey -in mldsa65-pub.pem -pubin -outform DER | sha256sum
+const opensslMLDSA65Kid = "sha256:702635487fb748209756ddbd614c0ab348abfb7b2afa21e5b8e0e6e3d242c25a"
+
+// OpenSSL's default form is refused, and Go's error, which Jane passes on, says how to convert.
+func TestOpenSSLMLDSAKeyDefaultFormRefused(t *testing.T) {
+	_, err := load(filepath.Join("testdata", "mldsa65-both.pem"))
 	if err == nil || !strings.Contains(err.Error(), "seed-only") {
 		t.Fatalf("expected the seed-only hint, got %v", err)
 	}
+}
+
+// The converted key loads, has the key ID OpenSSL computes for its public key, and its footers
+// verify with the public key as OpenSSL wrote it.
+func TestOpenSSLMLDSAKeySeedOnly(t *testing.T) {
+	s, err := load(filepath.Join("testdata", "mldsa65-seed.pem"))
+	if err != nil {
+		t.Fatalf("seed-only key from OpenSSL: %v", err)
+	}
+	if s.status.KeyType != "ML-DSA-65" || s.alg.name != "ML-DSA-65" || !s.status.PQ || s.status.Kid != opensslMLDSA65Kid {
+		t.Fatalf("status %+v, alg %v; want ML-DSA-65, quantum-resistant, kid %v", s.status, s.alg.name, opensslMLDSA65Kid)
+	}
+
+	data, err := os.ReadFile(filepath.Join("testdata", "mldsa65-pub.pem"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	block, _ := pem.Decode(data)
+	if block == nil || block.Type != "PUBLIC KEY" {
+		t.Fatal("no public key in testdata/mldsa65-pub.pem")
+	}
+	pub, err := x509.ParsePKIXPublicKey(block.Bytes)
+	if err != nil {
+		t.Fatalf("OpenSSL public key: %v", err)
+	}
+	if kid, err := KeyID(pub); err != nil || kid != opensslMLDSA65Kid {
+		t.Fatalf("kid of OpenSSL's public key %v (%v), want %v", kid, err, opensslMLDSA65Kid)
+	}
+	signAndVerify(t, s, pub, "ML-DSA-65")
 }
 
 func TestKidIsDeterministic(t *testing.T) {
