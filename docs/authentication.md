@@ -12,6 +12,7 @@ In `config.yaml` (`/etc/opt/jane/config.yaml` when installed from the deb packag
 auth:
   web: true            # require a login for the Web UI
   rest: false          # require an API key for the REST API
+  eat: false           # require an API key for the EAT service (the same keys as REST)
   x3270: true          # require a logon on the x3270 interface
   sessiontimeout: 30m  # a Web UI login, or an x3270 logon, expires after this long without use (default 30m)
 ```
@@ -98,6 +99,7 @@ The packages do not create this file; the jane package's install script leaves `
 - The key travels with every request, so use HTTPS (`rest: usehttp: false`). Jane warns at startup when REST keys would cross the network over plain HTTP.
 - Checking a key costs one SHA-256 and one database read: no slow password hashing, so many machines running jp at once are no problem for logins.
 - With `rest: false` no key is needed, and a key that is sent is ignored.
+- The **EAT service** (see [The EAT service](eat.md)) uses the same keys, switched on separately with `auth: eat: true`; its `GET /.well-known/jwks.json` (the public token key) never needs one. Its log entries say `eat request …` where the REST API's say `rest request …`.
 
 ## Failed attempts
 

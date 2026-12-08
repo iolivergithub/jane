@@ -36,6 +36,15 @@ import (
 //  key: temporary.key                          -- File containing the private key for the HTTPS server
 //  usehttp: true                               -- Use HTTP (true) instead of HTTPS. Default is false
 //
+//#EAT service (optional; attestation result tokens, see docs/eat.md)
+//eat:
+//  port: 8550                                  -- Port to use for the EAT service; if missing the service is not started
+//  listenon: 0.0.0.0, crt, key, usehttp        -- as for rest:
+//  signingkey: /etc/opt/jane/eat.key           -- PEM private key used to sign tokens (not the footer key). If missing,
+//                                                 an ephemeral ML-DSA-65 key is generated at each start.
+//  defaultttl: 900                             -- token lifetime in seconds when the request gives none
+//  maxttl: 3600                                -- longest lifetime in seconds a request may ask for
+//
 //#Footer signing (optional)
 //signing:
 //  keyfile: /etc/opt/jane/signing.key          -- PEM private key (PKCS#8, PKCS#1 or SEC1; ML-DSA, RSA, ECDSA or
@@ -73,6 +82,17 @@ type ConfigurationStruct struct {
 	X3270 struct {
 		Port     string
 		ListenOn string
+	}
+	// EAT service (attestation result tokens, services/eat); not started if Port is empty
+	EAT struct {
+		Port       string
+		Crt        string
+		Key        string
+		UseHTTP    bool
+		ListenOn   string
+		SigningKey string // PEM private key for tokens, separate from the footer key; empty = ephemeral key
+		DefaultTTL int    // seconds; token lifetime when the request gives none (default 900)
+		MaxTTL     int    // seconds; longest lifetime a request may ask for (default 3600)
 	}
 	Logging struct {
 		LogFileLocation      string

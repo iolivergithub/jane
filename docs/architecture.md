@@ -6,13 +6,14 @@ A short overview for the curious: what the parts of Jane are, how they fit toget
 
 ![Jane: deployment and components](architecture/deployment.svg "Jane: deployment and components")
 
-**Jane** (`janeserver`) runs on a server, as the `jane` user under systemd. It has three front ends:
+**Jane** (`janeserver`) runs on a server, as the `jane` user under systemd. It has four front ends:
 
 | Front end | Port | Used by |
 |---|---|---|
 | REST API (`services/restapi`) | 8520 | jp, scripts, automation; JSON; API key |
 | Web UI (`services/webui`) | 8540 | people in a browser; username and password |
 | x3270 (`services/x3270`) | 3270 | people on a tn3270 terminal; username and password |
+| EAT service (`services/eat`) | 8550 | relying parties; signed attestation result tokens (EAR); API key. Optional, see [The EAT service](eat.md) |
 
 Every request passes the `auth` package (logins, API keys, the users collection) and then reaches `operations`, the core. `operations` stores and reads elements, intents, expected values, claims, results, sessions and opaque objects, and does the two things Jane exists for:
 

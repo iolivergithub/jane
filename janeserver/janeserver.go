@@ -22,6 +22,7 @@ import (
 	"a10/signing"
 	"a10/utilities"
 
+	"a10/services/eat"
 	"a10/services/restapi"
 	"a10/services/webui"
 	"a10/services/x3270"
@@ -43,6 +44,7 @@ var RUNSESSION string = utilities.MakeID()
 var flagREST = flag.Bool("startREST", true, "Start the REST API, defaults to true")
 var flagWEB = flag.Bool("startWebUI", true, "Start the HTML Web UI, defaults to true")
 var flagX3270 = flag.Bool("startx3270", true, "Start the X3270 UI, defaults to true")
+var flagEAT = flag.Bool("startEAT", true, "Start the EAT service, defaults to true (it starts only if config.yaml has an eat: section with a port)")
 
 var configFile = flag.String("config", "./config.yaml", "Location and name of the configuration file, default to a config.yaml in the current directory")
 
@@ -105,12 +107,13 @@ func main() {
 
 	// and if this has gone well...
 
-	msg = fmt.Sprintf("DB,MQTT,Rules initialised. Starting services: web %v, rest %v, x3270 %v", *flagWEB, *flagREST, *flagX3270)
+	msg = fmt.Sprintf("DB,MQTT,Rules initialised. Starting services: web %v, rest %v, x3270 %v, eat %v", *flagWEB, *flagREST, *flagX3270, *flagEAT && eat.Configured())
 	logging.MakeLogEntry("SYS", "startup", RUNSESSION, configuration.ConfigData.System.Name, msg)
 
 	// make the version, build and run session identifier available to the Web UI
 
 	webui.SetSystemInfo(VERSION, BUILD, RUNSESSION)
+	eat.SetSystemInfo(VERSION, BUILD)
 
 	// start the internal services
 
@@ -145,6 +148,9 @@ func internalservices() {
 	}
 	if *flagWEB == true {
 		go webui.StartWebUI(ctx)
+	}
+	if *flagEAT == true {
+		go eat.StartEATService(ctx)
 	}
 
 	// Wait for an interrupt signal to initiate graceful shutdown

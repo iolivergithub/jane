@@ -48,20 +48,34 @@ func hashAPIKey(k string) string {
 // CORS preflight (OPTIONS) and /health are left open so browsers and health checks keep working.
 // If REST authentication is disabled this middleware does nothing (a key, if sent, is ignored).
 func RESTMiddleware() echo.MiddlewareFunc {
+	return apiKeyMiddleware("rest", func() bool { return cfg.Rest }, "/health")
+}
+
+// EATMiddleware protects the EAT service (services/eat) with the same API keys as the REST API.
+//
+// CORS preflight (OPTIONS) and /.well-known/jwks.json (the public token key) are left open.
+// If EAT authentication is disabled (auth: eat:) this middleware does nothing.
+func EATMiddleware() echo.MiddlewareFunc {
+	return apiKeyMiddleware("eat", func() bool { return cfg.EAT }, "/.well-known/jwks.json")
+}
+
+// apiKeyMiddleware checks API keys for the interface via ("rest", "eat") when enabled() is true.
+// OPTIONS requests and the path open are let through without a key.
+func apiKeyMiddleware(via string, enabled func() bool, open string) echo.MiddlewareFunc {
 	return func(next echo.HandlerFunc) echo.HandlerFunc {
 		return func(c echo.Context) error {
-			if !cfg.Rest {
+			if !enabled() {
 				return next(c)
 			}
 			req := c.Request()
-			if req.Method == http.MethodOptions || req.URL.Path == "/health" {
+			if req.Method == http.MethodOptions || req.URL.Path == open {
 				return next(c)
 			}
 			remote := c.RealIP()
 
 			if isBlocked, left := failures.blocked(remote); isBlocked {
 				if hourly.first("blocked|" + hostOnly(remote)) {
-					logEntry("AUTH", "login/BLOCKED", "", "user", fmt.Sprintf("rest requests from %s refused: too many failed attempts", remote))
+					logEntry("AUTH", "login/BLOCKED", "", "user", fmt.Sprintf("%s requests from %s refused: too many failed attempts", via, remote))
 				}
 				c.Response().Header().Set("Retry-After", strconv.Itoa(int(math.Ceil(left.Seconds()))))
 				return echo.NewHTTPError(http.StatusTooManyRequests, "too many failed attempts; try again later")
@@ -73,14 +87,14 @@ func RESTMiddleware() echo.MiddlewareFunc {
 			switch {
 			case strings.EqualFold(scheme, "Basic"):
 				// Old clients (jp before 1.5.5, curl -u). Not counted as a guess, logged once an hour per address.
-				if hourly.first("basic|" + hostOnly(remote)) {
-					logEntry("AUTH", "login/FAIL", "", "user", fmt.Sprintf("rest request with HTTP Basic from %s: no longer supported, an API key is needed", remote))
+				if hourly.first(via + "|basic|" + hostOnly(remote)) {
+					logEntry("AUTH", "login/FAIL", "", "user", fmt.Sprintf("%s request with HTTP Basic from %s: no longer supported, an API key is needed", via, remote))
 				}
 				return echo.NewHTTPError(http.StatusUnauthorized, "HTTP Basic is no longer supported; use an API key (Authorization: Bearer jane_...) and jp 1.5.5 or later - see docs/authentication.md")
 
 			case !strings.EqualFold(scheme, "Bearer") || strings.TrimSpace(value) == "":
-				if hourly.first("nokey|" + hostOnly(remote)) {
-					logEntry("AUTH", "login/FAIL", "", "user", fmt.Sprintf("rest request without an API key from %s", remote))
+				if hourly.first(via + "|nokey|" + hostOnly(remote)) {
+					logEntry("AUTH", "login/FAIL", "", "user", fmt.Sprintf("%s request without an API key from %s", via, remote))
 				}
 				c.Response().Header().Set(echo.HeaderWWWAuthenticate, `Bearer realm="Jane"`)
 				return echo.NewHTTPError(http.StatusUnauthorized, "API key required (Authorization: Bearer jane_...)")
@@ -94,7 +108,7 @@ func RESTMiddleware() echo.MiddlewareFunc {
 			}
 			if !ok {
 				failures.fail(remote)
-				logEntry("AUTH", "login/FAIL", "", "user", fmt.Sprintf("rest request with an unknown or malformed API key from %s", remote))
+				logEntry("AUTH", "login/FAIL", "", "user", fmt.Sprintf("%s request with an unknown or malformed API key from %s", via, remote))
 				c.Response().Header().Set(echo.HeaderWWWAuthenticate, `Bearer realm="Jane", error="invalid_token"`)
 				return echo.NewHTTPError(http.StatusUnauthorized, "unknown or malformed API key")
 			}
@@ -103,8 +117,8 @@ func RESTMiddleware() echo.MiddlewareFunc {
 			if !authoriser.Allowed(username, req.Method, c.Path()) {
 				return echo.NewHTTPError(http.StatusForbidden, "not permitted")
 			}
-			if hourly.first("ok|" + username + "|" + hostOnly(remote)) {
-				logEntry("AUTH", "login/OK", username, "user", fmt.Sprintf("rest API key used from %s (logged once an hour per address)", remote))
+			if hourly.first(via + "|ok|" + username + "|" + hostOnly(remote)) {
+				logEntry("AUTH", "login/OK", username, "user", fmt.Sprintf("%s API key used from %s (logged once an hour per address)", via, remote))
 			}
 			return next(c)
 		}

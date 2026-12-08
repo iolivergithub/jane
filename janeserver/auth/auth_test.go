@@ -554,6 +554,8 @@ func TestStartupWarnings(t *testing.T) {
 		{"web, no users, no x3270", Config{Web: true}, none, 2},
 		{"rest, users but no keys", Config{Rest: true, X3270: true}, some, 1},
 		{"rest with a key", Config{Rest: true}, fakeUsers{"ian": "x", "key:h": "ian"}, 0},
+		{"eat, users but no keys", Config{EAT: true, X3270: true}, some, 1},
+		{"eat with a key", Config{EAT: true}, fakeUsers{"ian": "x", "key:h": "ian"}, 0},
 	}
 	for _, c := range cases {
 		if got := startupWarnings(c.c, c.u); len(got) != c.want {

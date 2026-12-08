@@ -7,6 +7,7 @@
 //	janeserver.go                     auth.Initialise(configFile)
 //	services/webui/initwebapi.go      auth.RegisterEndpoints(router); router.Use(auth.WebUIMiddleware())
 //	services/restapi/initrestapi.go   router.Use(auth.RESTMiddleware())
+//	services/eat/initeat.go           router.Use(auth.EATMiddleware())
 //	services/webui/templates.go       "authEnabled": auth.WebEnabled   (shows the logout button)
 //	services/x3270/session.go         auth.X3270Enabled, auth.Authenticate, auth.LogLogoff
 //
@@ -16,6 +17,7 @@
 //	auth:
 //	  web: true            # protect the Web UI (username and password)
 //	  rest: false          # protect the REST API with API keys (restkeys.go)
+//	  eat: false           # protect the EAT service with the same API keys (restkeys.go)
 //	  x3270: false         # require a logon on the x3270 (tn3270) interface
 //	  sessiontimeout: 30m  # sliding expiry of a Web UI login; idle timeout of an x3270 logon
 package auth
@@ -35,6 +37,7 @@ import (
 type Config struct {
 	Web            bool          `yaml:"web"`
 	Rest           bool          `yaml:"rest"`
+	EAT            bool          `yaml:"eat"`
 	X3270          bool          `yaml:"x3270"`
 	SessionTimeout time.Duration `yaml:"sessiontimeout"`
 }
@@ -63,7 +66,7 @@ func Initialise(configFile string) {
 	users = newMongoUserStore()
 	sessions = newMemorySessionStore(cfg.SessionTimeout)
 
-	msg := fmt.Sprintf("Authentication: web %v, rest %v, x3270 %v, session timeout %v", cfg.Web, cfg.Rest, cfg.X3270, cfg.SessionTimeout)
+	msg := fmt.Sprintf("Authentication: web %v, rest %v, eat %v, x3270 %v, session timeout %v", cfg.Web, cfg.Rest, cfg.EAT, cfg.X3270, cfg.SessionTimeout)
 	fmt.Println("JANE: " + msg)
 	logEntry("SYS", "startup/AUTH", configuration.ConfigData.System.Name, "auth", msg)
 
@@ -76,14 +79,14 @@ func Initialise(configFile string) {
 // startupWarnings lists configurations that are probably mistakes.
 func startupWarnings(c Config, u UserStore) []string {
 	var warns []string
-	if c.Web || c.Rest || c.X3270 {
+	if c.Web || c.Rest || c.EAT || c.X3270 {
 		if n, err := u.Count(); err != nil || n == 0 {
 			warns = append(warns, fmt.Sprintf("Authentication is enabled but the %q collection has no users (err=%v); nobody will be able to log in", usersCollection, err))
 		}
 	}
-	if c.Rest {
+	if c.Rest || c.EAT {
 		if n, err := u.CountAPIKeys(); err != nil || n == 0 {
-			warns = append(warns, "REST auth is on but no user has an API key: the REST API is unusable; create one with addjaneuser --apikey")
+			warns = append(warns, "REST or EAT auth is on but no user has an API key: those interfaces are unusable; create one with addjaneuser --apikey")
 		}
 	}
 	if c.Web && !c.X3270 {
@@ -92,6 +95,9 @@ func startupWarnings(c Config, u UserStore) []string {
 	if cd := configuration.ConfigData; cd != nil {
 		if c.Rest && cd.Rest.UseHTTP {
 			warns = append(warns, "REST auth is on but the REST API uses plain HTTP (rest: usehttp: true): API keys are sent unencrypted")
+		}
+		if c.EAT && cd.EAT.Port != "" && cd.EAT.UseHTTP {
+			warns = append(warns, "EAT auth is on but the EAT service uses plain HTTP (eat: usehttp: true): API keys are sent unencrypted")
 		}
 		if c.Web && cd.Web.UseHTTP {
 			warns = append(warns, "Web UI logins are on but the Web UI uses plain HTTP (web: usehttp: true): passwords and session cookies are sent unencrypted")
@@ -134,6 +140,9 @@ func RESTEnabled() bool { return cfg.Rest }
 
 // SetAuthoriser replaces the authorisation policy. The default allows any authenticated user to do anything.
 func SetAuthoriser(a Authoriser) { authoriser = a }
+
+// EATEnabled reports whether the EAT service requires an API key.
+func EATEnabled() bool { return cfg.EAT }
 
 // X3270Enabled reports whether the x3270 interface requires a logon.
 func X3270Enabled() bool { return cfg.X3270 }
