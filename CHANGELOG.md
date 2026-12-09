@@ -4,6 +4,10 @@ All notable changes to Jane are listed here, newest first. Days with several
 commits are grouped into a single entry. Versions before 1.0 are assigned
 retrospectively.
 
+## [1.7.2] – 2026-12-07
+A patch release: the build only. No code or behaviour changes.
+- **Linux binaries are statically linked again (#174).** The amd64, arm64 and ppc64el builds of janeserver, tarzan, jp, jp_extract and jane-forensics were built with `-buildmode=pie`, which with `CGO_ENABLED=0` makes Go link a "dynamically linked" executable whose interpreter is glibc's loader (e.g. `/lib/ld-linux-aarch64.so.1`). On systems without it (musl/Alpine, BusyBox boards, minimal containers, NixOS) they failed to start with "No such file or directory". `-buildmode=pie` is removed from the five Makefiles, so every Linux binary is static with no interpreter (s390x, riscv64 and 32-bit ARM already were). Windows executables are unchanged (PIE with ASLR, Go's default). `docs/compiling.md` explains it; this replaces the PIE part of 1.5.6 decision 53.
+
 ## [1.7.1] – 2026-12-06
 A patch release: fixes found in the 1.7.0 code review and the open Dependabot updates. No new features; stored items unchanged.
 - **Footer signing errors are logged (#160).** If a footer cannot be signed, the claim, result or session is still stored (with an empty footer, as before), and the error now goes to Jane's log against the item: `C` `sign/FAILED`, `R` `sign/FAILED`, `S` `close/SIGNFAILED`. Before, the error was discarded. See `docs/signing.md`.

@@ -6,8 +6,8 @@
 #   make OS=windows                   Windows amd64 (jane-forensics.exe)
 #   make VERSION=1.5.6 OUT=dist/x     version string and output directory
 #
-# PIE and stripping are used only on targets that support them; see the
-# architecture table in docs/compiling.md. Run "make libs" once and then
+# Linux binaries are statically linked (no -buildmode=pie, #174) and stripped
+# by the linker; see the architecture table in docs/compiling.md. Run "make libs" once and then
 # "make binary" for each target, as etc/debbuild/debbuild.sh does for jp.
 
 GO      ?= go
@@ -21,10 +21,11 @@ BINARY_NAME = jane-forensics
 EXE := $(if $(filter windows,$(OS)),.exe,)
 BUILD_DATE := $(shell date)
 
-# -buildmode=pie needs external (cgo) linking on the other targets
-# (s390x, riscv64, 32-bit ARM), which is off here
-PIE_TARGETS := linux/amd64 linux/arm64 linux/ppc64le windows/amd64
-PIE := $(if $(filter $(OS)/$(ARCH),$(PIE_TARGETS)),-buildmode=pie,)
+# No -buildmode=pie (#174): with cgo off, Go links a PIE as a "dynamically
+# linked" executable whose interpreter is glibc's loader (e.g.
+# /lib/ld-linux-aarch64.so.1), so it would not start where that is missing
+# (musl, BusyBox, minimal containers). Without it every Linux binary is static.
+# Windows executables are PIE by default.
 
 # stripped by the linker (-s -w): the strip command cannot handle binaries
 # for other architectures. Targets where -s -w does not work go here.
@@ -39,7 +40,7 @@ build: libs fmt binary
 
 binary:
 	mkdir -p $(OUT)
-	CGO_ENABLED=0 GOOS=$(OS) GOARCH=$(ARCH) GOARM=$(GOARM) $(GO) build -ldflags="$(LDFLAGS)" $(PIE) -o $(OUT)/$(BINARY_NAME)$(EXE)
+	CGO_ENABLED=0 GOOS=$(OS) GOARCH=$(ARCH) GOARM=$(GOARM) $(GO) build -ldflags="$(LDFLAGS)" -o $(OUT)/$(BINARY_NAME)$(EXE)
 	ls -l $(OUT)/$(BINARY_NAME)$(EXE)
 
 fmt:
