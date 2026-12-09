@@ -50,21 +50,23 @@ To run janeserver from the source tree, copy and edit `config.yaml` and see [Run
 
 ## Architectures
 
-The targets that are built and packaged (decisions in the 1.5.6 plan: build only what is packaged, plus Windows amd64). PIE (`-buildmode=pie`) and stripping are used only where the target supports them; the Makefiles choose automatically.
+The targets that are built and packaged (decisions in the 1.5.6 plan: build only what is packaged, plus Windows amd64). Every Linux binary is **statically linked**, with no ELF interpreter and no shared libraries, so it starts on any Linux of its architecture, with or without glibc (#174). All binaries are stripped.
 
-| Debian architecture | Go `GOARCH` / `GOARM` | Typical CPUs and boards | janeserver | tarzan | jp | PIE | Stripped |
+| Debian architecture | Go `GOARCH` / `GOARM` | Typical CPUs and boards | janeserver | tarzan | jp | Linking | Stripped |
 |---|---|---|---|---|---|---|---|
-| amd64 | `amd64` | x86-64 PCs and servers, VMs | ✓ | ✓ | ✓ | yes | yes |
-| arm64 | `arm64` | ARM servers, Raspberry Pi 3/4/5 (64-bit OS), Apple-silicon VMs | ✓ | ✓ | ✓ | yes | yes |
-| s390x | `s390x` | IBM Z / LinuxONE (or Hercules, QEMU) | ✓ | ✓ | ✓ | no | yes |
-| ppc64el | `ppc64le` | IBM POWER8 and later, little-endian | — | ✓ | ✓ | yes | yes |
-| riscv64 | `riscv64` | RISC-V boards (e.g. VisionFive 2, Milk-V) | — | ✓ | ✓ | no | yes |
-| armhf (ARMv7) | `arm`, `GOARM=7` | 32-bit ARMv7 boards with FPU (Cortex-A7/A8/A9/A15) | — | ✓ | ✓ | no | yes |
-| armhf (ARMv6) | `arm`, `GOARM=6` | ARMv6 with FPU: Raspberry Pi Zero/1 (ARM1176) | — | ✓ | ✓ | no | yes |
-| armel (ARMv5) | `arm`, `GOARM=5` | any 32-bit ARM, also without FPU (software floating point) | — | ✓ | ✓ | no | yes |
-| (Windows) | `windows`/`amd64` | Windows 10/11, Server, x86-64 | ✓ | ✓ | ✓ | yes | yes |
+| amd64 | `amd64` | x86-64 PCs and servers, VMs | ✓ | ✓ | ✓ | static | yes |
+| arm64 | `arm64` | ARM servers, Raspberry Pi 3/4/5 (64-bit OS), Apple-silicon VMs | ✓ | ✓ | ✓ | static | yes |
+| s390x | `s390x` | IBM Z / LinuxONE (or Hercules, QEMU) | ✓ | ✓ | ✓ | static | yes |
+| ppc64el | `ppc64le` | IBM POWER8 and later, little-endian | — | ✓ | ✓ | static | yes |
+| riscv64 | `riscv64` | RISC-V boards (e.g. VisionFive 2, Milk-V) | — | ✓ | ✓ | static | yes |
+| armhf (ARMv7) | `arm`, `GOARM=7` | 32-bit ARMv7 boards with FPU (Cortex-A7/A8/A9/A15) | — | ✓ | ✓ | static | yes |
+| armhf (ARMv6) | `arm`, `GOARM=6` | ARMv6 with FPU: Raspberry Pi Zero/1 (ARM1176) | — | ✓ | ✓ | static | yes |
+| armel (ARMv5) | `arm`, `GOARM=5` | any 32-bit ARM, also without FPU (software floating point) | — | ✓ | ✓ | static | yes |
+| (Windows) | `windows`/`amd64` | Windows 10/11, Server, x86-64 | ✓ | ✓ | ✓ | PIE (Go's default on Windows, with ASLR) | yes |
 
-- **PIE:** without cgo, Go can only link position-independent executables itself on amd64, arm64, ppc64le and Windows; on s390x, riscv64 and 32-bit ARM `-buildmode=pie` needs external (cgo) linking and fails, so it is left out there.
+The same holds for jp_extract and jane-forensics, which are built by their own Makefiles in the same way.
+
+- **Static, not PIE (#174):** the Makefiles build with `CGO_ENABLED=0` and without `-buildmode=pie`. With cgo off, Go's own linker makes a PIE a "dynamically linked" executable: it needs no shared libraries, but its ELF interpreter is glibc's loader (`/lib64/ld-linux-x86-64.so.2`, `/lib/ld-linux-aarch64.so.1`, `/lib64/ld64.so.2`), and where that file is missing — musl systems such as Alpine, Buildroot/OpenWrt/BusyBox boards, minimal or scratch containers, NixOS — the program fails to start with "No such file or directory". Up to 1.7.1 the amd64, arm64 and ppc64el builds were PIE and had this problem. A static PIE would need external (cgo) linking and a C cross-compiler per architecture, so Linux binaries are static and not position-independent: their code is loaded at a fixed address, while heap, stacks and memory mappings are still randomised by the kernel. Check a binary with `file` ("statically linked") or `readelf -l` (no `INTERP` header).
 - **Stripping:** done by the linker (`-ldflags="-s -w"`, which drops the symbol table and DWARF debug information; panics still show function names and lines). The `strip` command is not used: it cannot handle binaries for other architectures. A target where `-s -w` failed would be listed in `NOSTRIP_TARGETS` in the Makefiles; there are none.
 - **GOARM:** `GOARM=6` and `7` use the hardware FPU; a board without one needs the `GOARM=5` build.
 
