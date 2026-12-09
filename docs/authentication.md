@@ -1,6 +1,6 @@
 # Authentication
 
-Jane can require authentication for each of its three interfaces separately: a login with username and password for the Web UI and the x3270 terminal interface, and an **API key** for the REST API (since 1.5.5). All three use the same users, held in Jane's MongoDB database. With no `auth:` section in `config.yaml`, nothing asks for a login.
+Jane can require authentication for each of its four interfaces separately: a login with username and password for the Web UI and the x3270 terminal interface, and an **API key** for the REST API (since 1.5.5) and the [EAT service](eat.md) (since 1.7.3). All four use the same users, held in Jane's MongoDB database. With no `auth:` section in `config.yaml`, nothing asks for a login.
 
 Read [Hardening](hardening.md) as well: logins do not make Jane safe to expose on their own, and two of the interfaces can carry passwords unencrypted.
 
@@ -103,7 +103,7 @@ The packages do not create this file; the jane package's install script leaves `
 
 ## Failed attempts
 
-Failed attempts are counted per client address, together for all three interfaces: a wrong API key, a wrong Web UI password, a wrong x3270 password. After **5 failures within 5 minutes** the address is refused for **5 minutes**: the REST API answers 429 with a `Retry-After` header; the Web UI and x3270 show the usual "login failed" message, and the log records the real reason. Machines sharing an address (e.g. behind NAT) share the count.
+Failed attempts are counted per client address, together for all four interfaces: a wrong API key (REST or EAT), a wrong Web UI password, a wrong x3270 password. After **5 failures within 5 minutes** the address is refused for **5 minutes**: the REST API answers 429 with a `Retry-After` header; the Web UI and x3270 show the usual "login failed" message, and the log records the real reason. Machines sharing an address (e.g. behind NAT) share the count.
 
 The client address is always the one the connection comes from. `X-Forwarded-For` and `X-Real-IP` headers are ignored, since any client can set them; if Jane runs behind a reverse proxy, every request appears to come from the proxy.
 
@@ -137,6 +137,6 @@ With `x3270: false` the interface starts at the Primary Option Menu, as it did b
 On the `AUTH` channel of Jane's normal log (database, MQTT and log file), with the client's address:
 
 - Web UI and x3270 logins, failed logins and logoffs; x3270 entries say how the session ended (logoff, exit, disconnected, timed out). A Web UI login ended because the user was deleted says so.
-- Failed REST requests: every unknown or malformed key; requests without a key, or with HTTP Basic, once an hour per address.
-- Successful REST key use: the first request of each user from each address in an hour (not every request).
+- Failed REST and EAT requests: every unknown or malformed key; requests without a key, or with HTTP Basic, once an hour per address. The messages begin `rest request` or `eat request`.
+- Successful REST and EAT key use: the first request of each user from each address in an hour (not every request).
 - Addresses refused after too many failures, and password checks not done because Jane was busy.

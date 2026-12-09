@@ -29,8 +29,12 @@ If a footer cannot be signed, the item is still stored, with an empty footer, an
 
 The Web UI home page's **Signing** tab shows the key in use: source, type, algorithm, whether it is quantum-resistant, and key ID. For the other algorithms Jane uses, and what is and is not quantum-resistant, see [Cryptography](cryptography.md).
 
+## The EAT token key
+
+The [EAT service](eat.md) (since 1.7.3) signs attestation result tokens, which are JWTs, not footers. It uses **its own key**, `eat: signingkey:`, never the footer key, so the two can be rotated and protected separately. The key types, the `alg` names and the `kid` are the same as for footers, and so is the fallback: without a key file Jane makes an ephemeral ML-DSA-65 key at each start, with a warning. Unlike footers, tokens *are* verified, by `/ear/verify`, and the public key is published at `/.well-known/jwks.json`. See [Hardening](hardening.md#6-the-footer-signing-key) for making the key.
+
 ## Verifying
 
-Jane signs but does not verify footers; there is no verifier yet. Keeping the public key and its key ID where a verifier can find them is up to you. A verifier must hash the item as stored (the canonical JSON of the stored fields), not a re-encoding by a different version of Jane, since fields have been added and removed between versions.
+Jane signs but does not verify footers; there is no verifier yet (EAT tokens are the exception, above). Keeping the public key and its key ID where a verifier can find them is up to you. A verifier must hash the item as stored (the canonical JSON of the stored fields), not a re-encoding by a different version of Jane, since fields have been added and removed between versions.
 
 Jane contains code to sign with a PKCS#11 device (tested with a YubiHSM), but it is not used yet; other key sources are issue #42.

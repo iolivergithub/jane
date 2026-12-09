@@ -49,8 +49,9 @@ x3270:
   listenon: 0.0.0.0
 
 
-#EAT service (optional - if this section is missing, the service is not started; see docs/eat.md)
-#Attestation result tokens (EAR, draft-ietf-rats-ear) for closed sessions, on a port of its own.
+#EAT service Configuration (since 1.7.3; see /usr/share/doc or docs/eat.md)
+#Attestation result tokens (EAR, draft-ietf-rats-ear) for closed sessions, on a port of its own,
+#for relying parties. Delete this section (or its port:) to switch the service off.
 #crt/key/usehttp/listenon as for rest: (the same TEMPORARY EXAMPLE KEYS warning applies).
 #signingkey: the key that signs tokens, separate from the footer key (signing: keyfile:); same key types.
 #  If missing, an ephemeral ML-DSA-65 key is generated at each start and tokens cannot be checked after Jane stops.
@@ -60,16 +61,16 @@ x3270:
 #maxttl: the longest lifetime in seconds a request may ask for (default 3600); longer requests are refused
 #maxsessionage: how long in seconds after a session closed tokens may be issued for it (default 3600, 0 = no limit);
 #  a token also expires by then, and /ear/verify fails tokens whose evidence is older
-#eat:
-#  port: 8550
-#  crt: /etc/opt/jane/REPLACE_ME.crt
-#  key: /etc/opt/jane/REPLACE_ME.key
-#  usehttp: true
-#  listenon: 0.0.0.0
+eat:
+  port: 8550
+  crt: /etc/opt/jane/REPLACE_ME.crt
+  key: /etc/opt/jane/REPLACE_ME.key
+  usehttp: true
+  listenon: 0.0.0.0
 #  signingkey: /etc/opt/jane/eat.key
-#  defaultttl: 900
-#  maxttl: 3600
-#  maxsessionage: 3600
+  defaultttl: 900
+  maxttl: 3600
+  maxsessionage: 3600
 
 
 #Log file

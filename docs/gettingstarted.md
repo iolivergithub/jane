@@ -110,7 +110,7 @@ The **Live** page (screen icon) shows Jane's log as it happens, with statistics 
 > **📷 SCREENSHOT NEEDED — `images/gs-live.png`**
 > The **Live** page during a `jp attest` run: new entries arriving at the top and the statistics chart. Browser width about 1400 px; full page.
 
-**Structures → Log** shows the stored log for a period.
+**Structures → Log** shows the stored log for a period. **Structures → EAT service log (tokens)** summarises the last day of the [EAT service](eat.md)'s work: tokens issued, refused and checked, by whom, for which sessions.
 
 ## Creating an element by hand
 

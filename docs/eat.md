@@ -12,7 +12,7 @@ The tokens are **EAT Attestation Results (EAR)**, `draft-ietf-rats-ear-04`, as a
 
 The EAT service is a fourth front end, next to the REST API, the Web UI and x3270, on its own port (8550 in the examples). It runs inside janeserver like the others, shares no handlers with them, only **reads** from Jane's core, and writes log entries. Because it has its own port, it can be opened to relying parties while the REST API (which can change things) stays on the management network.
 
-It starts only if `config.yaml` has an `eat:` section with a `port:`; `--startEAT=false` keeps it off even then.
+It starts only if `config.yaml` has an `eat:` section with a `port:`; `--startEAT=false` keeps it off even then. The packaged `config.yaml` (deb, Windows zip, container image) has the section, so a new installation runs the service on **port 8550 over plain HTTP, without an API key and with an ephemeral token key**, like the other front ends before [Hardening](hardening.md). To switch it off, delete the section (or its `port:`), or start Jane with `--startEAT=false`. An installation upgraded from before 1.7.3 keeps its own `config.yaml` and has no EAT service until the section is added.
 
 ```yaml
 eat:
@@ -157,7 +157,7 @@ Jane does not store tokens; the log is the record of what was issued. Requests r
 
 ## The EAT log page in the Web UI
 
-The Web UI's **Log → EAT service log (tokens)**, at `/log/eat`, summarises what the EAT service has done, from the last day of log entries: channel `EAT`, and the `AUTH` entries for EAT requests refused by authentication. It reads Jane's log only, never the EAT service itself, and needs the normal Web UI login. It shows:
+The Web UI's **Structures → EAT service log (tokens)**, at `/log/eat`, summarises what the EAT service has done, from the last day of log entries: channel `EAT`, and the `AUTH` entries for EAT requests refused by authentication. It reads Jane's log only, never the EAT service itself, and needs the normal Web UI login. It shows:
 
 - **Activity** over the last 5 minutes, hour and day: tokens issued; tokens refused (session still open, evidence too old); tokens checked and how many were not valid; errors (could not read or sign); requests refused by authentication (a lower bound, as failed API keys are logged at most once an hour per address); and when the last token was issued.
 - **Requestors** of the last day: user and address, with their tokens issued, refused and checked, and when last seen (the ten most active). The user is "(none)" while `auth: eat:` is off.

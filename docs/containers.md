@@ -13,7 +13,7 @@
 |---|---|
 | Base | the official `mongo:8.0-noble` image (MongoDB 8.0 on Ubuntu 24.04) |
 | Added | Mosquitto (Ubuntu package), `janeserver`, `addjaneuser` (with `python3-argon2`, `python3-pymongo`) |
-| Configuration | `/etc/opt/jane/config.yaml` as shipped in the deb (`etc/debbuild/config.yaml`): MongoDB and the broker at `127.0.0.1`, listening on all interfaces, plain HTTP, no logins; the `REPLACE_ME` **temporary example** certificate and key (public on GitHub, certificate expired; unused while Jane runs on plain HTTP); `standardintents.json` and `standardobjects.json`; the jp skeletons (example provisioning files) in `/usr/share/doc/janeattestationengine/skeletons/` |
+| Configuration | `/etc/opt/jane/config.yaml` as shipped in the deb (`etc/debbuild/config.yaml`): MongoDB and the broker at `127.0.0.1`, listening on all interfaces, plain HTTP, no logins, the EAT service with an ephemeral token key; the `REPLACE_ME` **temporary example** certificate and key (public on GitHub, certificate expired; unused while Jane runs on plain HTTP); `standardintents.json` and `standardobjects.json`; the jp skeletons (example provisioning files) in `/usr/share/doc/janeattestationengine/skeletons/` |
 | Started by | `/opt/jane/start.sh`: `mongod` and `mosquitto` in the background, then `janeserver` in the foreground once MongoDB answers, so the container stops when Jane does |
 | Log | `/var/log/jane/jane.log`; MongoDB's in `/var/log/mongod.log` |
 
@@ -24,6 +24,7 @@
 | 8520 | REST API (jp, scripts, tarzan's Jane) |
 | 8540 | Web UI |
 | 3270 | x3270 (tn3270) |
+| 8550 | EAT service (attestation result tokens) |
 | 1883 | MQTT |
 | 8081 | MQTT over WebSockets (the Web UI's Live page) |
 
@@ -40,10 +41,10 @@ make -C janeserver binary VERSION=1.6
 docker build -f etc/dockerfiles/Dockerfile -t jane-allinone:1.6 .
 ```
 
-Run it, publishing the five ports:
+Run it, publishing the six ports:
 
 ```bash
-docker run -d --name jane -p 8520:8520 -p 8540:8540 -p 3270:3270 \
+docker run -d --name jane -p 8520:8520 -p 8540:8540 -p 3270:3270 -p 8550:8550 \
     -p 1883:1883 -p 8081:8081 jane-allinone:1.6
 docker logs -f jane
 ```
@@ -63,7 +64,7 @@ To stop and remove it: `docker rm -f jane` (and `docker volume rm jane-mongodb`)
 
 ## Kubernetes
 
-`etc/dockerfiles/jane-k8s.yaml` runs the image above: a Namespace `jane`, a Deployment with one replica (one pod: MongoDB and Mosquitto are inside it) on amd64 nodes, and a Service of type `LoadBalancer` with the five ports.
+`etc/dockerfiles/jane-k8s.yaml` runs the image above: a Namespace `jane`, a Deployment with one replica (one pod: MongoDB and Mosquitto are inside it) on amd64 nodes, and a Service of type `LoadBalancer` with the six ports.
 
 1. Build the image as above and make it available to the cluster:
    - with a registry: `docker tag jane-allinone:1.6 registry.example.org/jane/jane-allinone:1.6` and `docker push` it;

@@ -15,7 +15,7 @@
 #
 # Run:
 #
-#   docker run -d --name jane -p 8520:8520 -p 8540:8540 -p 3270:3270 \
+#   docker run -d --name jane -p 8520:8520 -p 8540:8540 -p 3270:3270 -p 8550:8550 \
 #       -p 1883:1883 -p 8081:8081 jane-allinone:1.6
 
 # The official MongoDB image (Ubuntu 24.04 "noble").
@@ -39,7 +39,7 @@ RUN chmod 755 /opt/jane/janeserver /opt/jane/addjaneuser /opt/jane/start.sh \
  && chmod 644 /usr/share/doc/janeattestationengine/skeletons/*.yaml \
  && mkdir -p /var/log/jane
 
-# 8520 REST API, 8540 Web UI, 3270 x3270, 1883 MQTT, 8081 MQTT over WebSockets
-EXPOSE 8520 8540 3270 1883 8081
+# 8520 REST API, 8540 Web UI, 3270 x3270, 8550 EAT service, 1883 MQTT, 8081 MQTT over WebSockets
+EXPOSE 8520 8540 3270 8550 1883 8081
 
 ENTRYPOINT ["/opt/jane/start.sh"]

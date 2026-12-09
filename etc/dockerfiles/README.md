@@ -17,7 +17,7 @@ From the top of the repository:
 ```bash
 make -C janeserver binary VERSION=1.6
 docker build -f etc/dockerfiles/Dockerfile -t jane-allinone:1.6 .
-docker run -d --name jane -p 8520:8520 -p 8540:8540 -p 3270:3270 \
+docker run -d --name jane -p 8520:8520 -p 8540:8540 -p 3270:3270 -p 8550:8550 \
     -p 1883:1883 -p 8081:8081 jane-allinone:1.6
 ```
 

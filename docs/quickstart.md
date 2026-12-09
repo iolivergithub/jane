@@ -8,7 +8,7 @@ Jane, tarzan and jp all run on the same machine here. Later you would normally r
 
 | Program | What it is | Runs on |
 |---|---|---|
-| janeserver | the attestation engine: Web UI (port 8540), REST API (8520), x3270 terminal (3270) | the Jane host |
+| janeserver | the attestation engine: Web UI (port 8540), REST API (8520), x3270 terminal (3270), EAT service for attestation result tokens (8550) | the Jane host |
 | MongoDB | Jane's database | the Jane host (or anywhere Jane can reach) |
 | Mosquitto | MQTT broker: Jane publishes its log there; the Web UI's Live page reads it | the Jane host |
 | tarzan | the trust agent: answers Jane's requests for TPM quotes, event logs and system information (port 8530) | each element |
@@ -151,10 +151,21 @@ In the Web UI:
 
 [Getting started](gettingstarted.md) is a tour of the Web UI from here.
 
+**A token for the session (optional).** Jane's EAT service turns a closed session into a signed, time-limited token that a relying party can check on its own. Take the session's ID from its page in the Web UI, then:
+
+```bash
+SID=<the session ID>
+TOKEN=$(curl -s -X POST http://127.0.0.1:8550/ear/session/$SID)
+curl -s -X POST --data-binary "$TOKEN" http://127.0.0.1:8550/ear/verify
+```
+
+The second command answers `"valid": true` and the checks it made. Tokens are only issued for sessions closed less than an hour ago. See [The EAT service](eat.md).
+
 ## Next
 
 - [Cryptography](cryptography.md): the algorithms in use and the post-quantum statement. Without a signing key Jane signs with a new ML-DSA-65 key at each start.
-- [Hardening](hardening.md): your own TLS keys (Jane ships with **temporary example keys** — `REPLACE_ME.key`/`.crt`, public on GitHub and expired — for trying HTTPS only), logins, database and broker accounts, restricting addresses, the signing key. Do this before Jane is reachable from other machines.
+- [Hardening](hardening.md): your own TLS keys (Jane ships with **temporary example keys** — `REPLACE_ME.key`/`.crt`, public on GitHub and expired — for trying HTTPS only), logins, database and broker accounts, restricting addresses, the signing keys. Do this before Jane is reachable from other machines.
+- [The EAT service](eat.md): attestation result tokens for relying parties.
 - [jp, the provisioner](jp.md): when to run `update` (after firmware and kernel updates), scheduling `attest`, re-provisioning the TPM.
 - [Running Jane, tarzan and jp](running.md): every option, flag and environment variable, and running on other systems.
 - [Contents](contents.md): all the documentation.

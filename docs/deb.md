@@ -63,7 +63,7 @@ The packaged configuration runs as it is: HTTP, no logins, MongoDB and Mosquitto
 | `/opt/jane/addjaneuser` | adds Jane users or resets passwords (see [Running](running.md#addjaneuser)) |
 | `/opt/jane/jp_extract` | copies an element and everything belonging to it into a JSON file and, with `--delete`, removes it from Jane (see [jp_extract](jp_extract.md)) |
 | `/opt/jane/jane-forensics` | reads an element's history through the REST API and writes it as an HTML timeline marking what changed and when (see [jane-forensics](jane-forensics.md)) |
-| `/etc/opt/jane/config.yaml` | configuration: every option, optional ones commented out, all logins off |
+| `/etc/opt/jane/config.yaml` | configuration: every option, optional ones commented out, all logins off; the REST API, Web UI, x3270 and (since 1.7.3) the [EAT service](eat.md) on ports 8520, 8540, 3270 and 8550 |
 | `/etc/opt/jane/jane.env` | environment for janeserver (MongoDB and MQTT accounts), all commented out |
 | `/etc/opt/jane/REPLACE_ME.key`, `.crt` | **temporary example TLS key and certificate — do not use**: the private key is published on GitHub and the certificate expired on 20 June 2025 (RSA-2048). Only read when you switch to HTTPS; replace them first (see [Hardening](hardening.md#3-your-own-tls-key-and-certificate)) |
 | `/etc/opt/jane/standardintents.json` | the standard intents matching this version, for loading by hand if downloading them fails |
@@ -158,6 +158,8 @@ Install the new packages the same way. Your changed conffiles are kept (dpkg ask
 - owners and modes are set again, and the files `config.yaml` names are checked (above).
 
 Jane and jp should be upgraded together, as the REST API and jp change together.
+
+**The EAT service (1.7.3).** The packaged `config.yaml` gained an `eat:` section. If you never changed your `config.yaml`, dpkg installs the new one and the EAT service listens on port 8550 after the next restart; if you did, dpkg keeps yours (asking first) and there is no EAT service until you add the section yourself (see [The EAT service](eat.md)). Either way, check your firewall (see [Hardening](hardening.md#1-restrict-where-jane-listens)).
 
 ### Upgrading from 1.5.4 or earlier
 

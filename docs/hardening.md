@@ -29,7 +29,11 @@ web:
   listenon: 0.0.0.0       # Web UI from other machines
 x3270:
   listenon: 127.0.0.1
+eat:
+  listenon: 0.0.0.0       # relying parties on other machines; 127.0.0.1 if only local
 ```
+
+If no relying party needs tokens, remove the `eat:` section (or start Jane with `--startEAT=false`) rather than only binding it locally.
 
 Add a host firewall (e.g. `nftables`) allowing only what you use: 8540 (Web UI), 8520 (REST, for jp on other elements), 8550 (EAT service, if configured, for relying parties), 8081 (MQTT WebSockets, for the Live page).
 
@@ -61,7 +65,7 @@ sudo chown root:jane /etc/opt/jane/jane.key /etc/opt/jane/jane.crt
 sudo chmod 640 /etc/opt/jane/jane.key
 ```
 
-Point both interfaces at them and switch HTTPS on:
+Point the HTTP interfaces at them and switch HTTPS on:
 
 ```yaml
 rest:
@@ -69,6 +73,10 @@ rest:
   key: /etc/opt/jane/jane.key
   usehttp: false
 web:
+  crt: /etc/opt/jane/jane.crt
+  key: /etc/opt/jane/jane.key
+  usehttp: false
+eat:
   crt: /etc/opt/jane/jane.crt
   key: /etc/opt/jane/jane.key
   usehttp: false
@@ -94,15 +102,16 @@ Then require logins in `config.yaml`:
 auth:
   web: true
   rest: true
+  eat: true
   x3270: true
   sessiontimeout: 30m
 ```
 
-A Web UI login, or an x3270 logon, expires after `sessiontimeout` without use. Failed logins on all three interfaces are logged on the `AUTH` channel. [Authentication](authentication.md) has the details.
+A Web UI login, or an x3270 logon, expires after `sessiontimeout` without use. The EAT service uses the REST API keys (`addjaneuser --apikey`); its public key (`/.well-known/jwks.json`) stays open. Failed logins on all four interfaces are logged on the `AUTH` channel. [Authentication](authentication.md) has the details.
 
 Without HTTPS (step 3), Web UI passwords and REST API keys cross the network in clear.
 
-**Check:** the Web UI asks for a login; `curl http://127.0.0.1:8520/elements` gets 401.
+**Check:** the Web UI asks for a login; `curl http://127.0.0.1:8520/elements` and `curl -X POST http://127.0.0.1:8550/ear/session/x` get 401.
 
 ## 5. jp with an API key
 
@@ -151,6 +160,21 @@ sudo openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-384 -out /etc/op
 The home page then shows key type `ECDSA-P-384` and a *not quantum-resistant* badge; replace it with an ML-DSA key once OpenSSL 3.5 is available. Keeping the public key and the key ID somewhere verifiers can find them is up to you. See [Signing](signing.md).
 
 **Check:** on the Web UI home page, the **Signing** tab shows key source `file`, key type `ML-DSA-65`, a green *quantum-resistant* badge and the key ID.
+
+**The EAT token key.** The [EAT service](eat.md) signs its tokens with a key of its own, never the footer key; without one it makes a new key at every start, and tokens issued before a restart can no longer be checked. Give it a permanent key the same way:
+
+```bash
+sudo openssl genpkey -algorithm ML-DSA-65 -provparam ml-dsa.output_formats=seed-only -out /etc/opt/jane/eat.key
+sudo chown root:jane /etc/opt/jane/eat.key
+sudo chmod 640 /etc/opt/jane/eat.key
+```
+
+```yaml
+eat:
+  signingkey: /etc/opt/jane/eat.key
+```
+
+**Check:** Jane's start-up output says `EAT token signing with ML-DSA-65 key sha256:… (ML-DSA-65), source file`; `curl -s http://127.0.0.1:8550/ear/jwks -L` shows the same key ID after a restart.
 
 ## 7. A MongoDB account
 

@@ -43,6 +43,7 @@ spec:
             - { name: rest,   containerPort: 8520 }
             - { name: webui,  containerPort: 8540 }
             - { name: x3270,  containerPort: 3270 }
+            - { name: eat,    containerPort: 8550 }
             - { name: mqtt,   containerPort: 1883 }
             - { name: mqttws, containerPort: 8081 }
           readinessProbe:
@@ -73,6 +74,7 @@ spec:
     - { name: rest,   port: 8520, targetPort: 8520 }
     - { name: webui,  port: 8540, targetPort: 8540 }
     - { name: x3270,  port: 3270, targetPort: 3270 }
+    - { name: eat,    port: 8550, targetPort: 8550 }
     - { name: mqtt,   port: 1883, targetPort: 1883 }
     - { name: mqttws, port: 8081, targetPort: 8081 }
 # ---
