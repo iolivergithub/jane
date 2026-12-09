@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"math"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -53,22 +54,23 @@ func RESTMiddleware() echo.MiddlewareFunc {
 
 // EATMiddleware protects the EAT service (services/eat) with the same API keys as the REST API.
 //
-// CORS preflight (OPTIONS) and /.well-known/jwks.json (the public token key) are left open.
-// If EAT authentication is disabled (auth: eat:) this middleware does nothing.
+// CORS preflight (OPTIONS) and the public token key (/.well-known/jwks.json, and /ear/jwks
+// which redirects to it) are left open. If EAT authentication is disabled (auth: eat:) this
+// middleware does nothing.
 func EATMiddleware() echo.MiddlewareFunc {
-	return apiKeyMiddleware("eat", func() bool { return cfg.EAT }, "/.well-known/jwks.json")
+	return apiKeyMiddleware("eat", func() bool { return cfg.EAT }, "/.well-known/jwks.json", "/ear/jwks")
 }
 
 // apiKeyMiddleware checks API keys for the interface via ("rest", "eat") when enabled() is true.
-// OPTIONS requests and the path open are let through without a key.
-func apiKeyMiddleware(via string, enabled func() bool, open string) echo.MiddlewareFunc {
+// OPTIONS requests and the paths in open are let through without a key.
+func apiKeyMiddleware(via string, enabled func() bool, open ...string) echo.MiddlewareFunc {
 	return func(next echo.HandlerFunc) echo.HandlerFunc {
 		return func(c echo.Context) error {
 			if !enabled() {
 				return next(c)
 			}
 			req := c.Request()
-			if req.Method == http.MethodOptions || req.URL.Path == open {
+			if req.Method == http.MethodOptions || slices.Contains(open, req.URL.Path) {
 				return next(c)
 			}
 			remote := c.RealIP()

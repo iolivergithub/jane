@@ -32,7 +32,7 @@ eat:
 | `defaultttl` | 900 | token lifetime in seconds when the request gives none |
 | `maxttl` | 3600 | the longest lifetime in seconds a request may ask for; a longer `ttl` is refused (400). A `defaultttl` above `maxttl` is lowered to it |
 
-**Authentication** uses the REST API's keys: with `auth: eat: true` every request except `GET /.well-known/jwks.json` needs `Authorization: Bearer jane_...`, a key made with `addjaneuser --apikey` (see [Authentication](authentication.md)). Failed attempts count towards the same limit as REST and the Web UI. With `auth: eat: false` (or no `auth:` section) no key is needed.
+**Authentication** uses the REST API's keys: with `auth: eat: true` every request except `GET /.well-known/jwks.json` (and `/ear/jwks`, which redirects to it) needs `Authorization: Bearer jane_...`, a key made with `addjaneuser --apikey` (see [Authentication](authentication.md)). Failed attempts count towards the same limit as REST and the Web UI. With `auth: eat: false` (or no `auth:` section) no key is needed.
 
 ## Endpoints
 
@@ -41,6 +41,7 @@ eat:
 | `POST` | `/ear/session/<sid>` | issue a token for the closed session `<sid>` |
 | `POST` | `/ear/verify` | check a token |
 | `GET` | `/.well-known/jwks.json` | the token key's public part, as a JWK Set; never needs a key |
+| `GET` | `/ear/jwks` | redirects (302) to `/.well-known/jwks.json`; never needs a key |
 | `GET` | `/` | the service's name, EAR profile, key ID and algorithm |
 
 ### Issuing a token

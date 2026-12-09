@@ -99,7 +99,7 @@ The packages do not create this file; the jane package's install script leaves `
 - The key travels with every request, so use HTTPS (`rest: usehttp: false`). Jane warns at startup when REST keys would cross the network over plain HTTP.
 - Checking a key costs one SHA-256 and one database read: no slow password hashing, so many machines running jp at once are no problem for logins.
 - With `rest: false` no key is needed, and a key that is sent is ignored.
-- The **EAT service** (see [The EAT service](eat.md)) uses the same keys, switched on separately with `auth: eat: true`; its `GET /.well-known/jwks.json` (the public token key) never needs one. Its log entries say `eat request …` where the REST API's say `rest request …`.
+- The **EAT service** (see [The EAT service](eat.md)) uses the same keys, switched on separately with `auth: eat: true`; its `GET /.well-known/jwks.json` (the public token key) and `/ear/jwks` (a redirect to it) never need one. Its log entries say `eat request …` where the REST API's say `rest request …`.
 
 ## Failed attempts
 

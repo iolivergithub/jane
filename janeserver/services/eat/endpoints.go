@@ -59,6 +59,12 @@ func getJWKS(c echo.Context) error {
 	return c.JSON(http.StatusOK, map[string]any{"keys": []any{jwk}})
 }
 
+// redirectJWKS sends /ear/jwks to /.well-known/jwks.json, so the key can also be found next to
+// the other /ear/ endpoints. 302 (not permanent), so clients do not cache the redirect.
+func redirectJWKS(c echo.Context) error {
+	return c.Redirect(http.StatusFound, PREFIX+"/.well-known/jwks.json")
+}
+
 // postSessionToken issues a token for the closed session :sid.
 //
 // The body is optional JSON: {"nonce": "...", "ttl": 900, "children": true}. The token is
