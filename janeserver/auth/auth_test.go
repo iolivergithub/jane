@@ -282,6 +282,37 @@ func TestREST(t *testing.T) {
 	}
 }
 
+// The EAT service uses the REST keys; only its public key paths are open.
+func TestEAT(t *testing.T) {
+	setup(t, false, false)
+	cfg.EAT = true
+	ok := func(c echo.Context) error { return c.String(http.StatusOK, "page for "+CurrentUser(c)) }
+	eat := echo.New()
+	eat.Use(EATMiddleware())
+	eat.POST("/ear/session/:sid", ok)
+	eat.GET("/.well-known/jwks.json", ok)
+	eat.GET("/ear/jwks", ok)
+
+	if rec := do(eat, httptest.NewRequest(http.MethodPost, "/ear/session/s1", nil)); rec.Code != http.StatusUnauthorized {
+		t.Fatalf("no key: %d", rec.Code)
+	}
+	req := httptest.NewRequest(http.MethodPost, "/ear/session/s1", nil)
+	req.Header.Set("Authorization", "Bearer "+testKey)
+	if rec := do(eat, req); rec.Code != http.StatusOK || rec.Body.String() != "page for ian" {
+		t.Fatalf("good key: %d %q", rec.Code, rec.Body.String())
+	}
+	for _, path := range []string{"/.well-known/jwks.json", "/ear/jwks"} {
+		if rec := do(eat, httptest.NewRequest(http.MethodGet, path, nil)); rec.Code != http.StatusOK {
+			t.Fatalf("%v without a key: %d", path, rec.Code)
+		}
+	}
+
+	cfg.EAT = false
+	if rec := do(eat, httptest.NewRequest(http.MethodPost, "/ear/session/s1", nil)); rec.Code != http.StatusOK {
+		t.Fatalf("auth off: %d", rec.Code)
+	}
+}
+
 func TestKeyFormat(t *testing.T) {
 	good := "jane_" + strings.Repeat("a", 43)
 	for k, want := range map[string]bool{
@@ -554,6 +585,8 @@ func TestStartupWarnings(t *testing.T) {
 		{"web, no users, no x3270", Config{Web: true}, none, 2},
 		{"rest, users but no keys", Config{Rest: true, X3270: true}, some, 1},
 		{"rest with a key", Config{Rest: true}, fakeUsers{"ian": "x", "key:h": "ian"}, 0},
+		{"eat, users but no keys", Config{EAT: true, X3270: true}, some, 1},
+		{"eat with a key", Config{EAT: true}, fakeUsers{"ian": "x", "key:h": "ian"}, 0},
 	}
 	for _, c := range cases {
 		if got := startupWarnings(c.c, c.u); len(got) != c.want {

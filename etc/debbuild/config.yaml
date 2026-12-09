@@ -49,6 +49,29 @@ x3270:
   listenon: 0.0.0.0
 
 
+#EAT service (optional - if this section is missing, the service is not started; see docs/eat.md)
+#Attestation result tokens (EAR, draft-ietf-rats-ear) for closed sessions, on a port of its own.
+#crt/key/usehttp/listenon as for rest: (the same TEMPORARY EXAMPLE KEYS warning applies).
+#signingkey: the key that signs tokens, separate from the footer key (signing: keyfile:); same key types.
+#  If missing, an ephemeral ML-DSA-65 key is generated at each start and tokens cannot be checked after Jane stops.
+#  e.g. openssl genpkey -algorithm ML-DSA-65 -provparam ml-dsa.output_formats=seed-only -out /etc/opt/jane/eat.key
+#       chown root:jane /etc/opt/jane/eat.key; chmod 640 /etc/opt/jane/eat.key
+#defaultttl: token lifetime in seconds when the request gives none (default 900)
+#maxttl: the longest lifetime in seconds a request may ask for (default 3600); longer requests are refused
+#maxsessionage: how long in seconds after a session closed tokens may be issued for it (default 3600, 0 = no limit);
+#  a token also expires by then, and /ear/verify fails tokens whose evidence is older
+#eat:
+#  port: 8550
+#  crt: /etc/opt/jane/REPLACE_ME.crt
+#  key: /etc/opt/jane/REPLACE_ME.key
+#  usehttp: true
+#  listenon: 0.0.0.0
+#  signingkey: /etc/opt/jane/eat.key
+#  defaultttl: 900
+#  maxttl: 3600
+#  maxsessionage: 3600
+
+
 #Log file
 logging:
   logfilelocation: /var/log/jane/jane.log
@@ -85,5 +108,6 @@ sessions:
 auth:
   web: false           # require a login for the Web UI
   rest: false          # require an API key for the REST API (jp/scripts send Authorization: Bearer jane_...; keys from addjaneuser --apikey)
+  eat: false           # require an API key for the EAT service (the same keys as the REST API)
   x3270: false         # require a logon on the x3270 interface (passwords travel unencrypted; see x3270: above)
   sessiontimeout: 30m  # Web UI login, or x3270 logon, expires after this long without use

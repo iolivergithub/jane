@@ -211,6 +211,7 @@ func setUpDisplayEndpoints(router *echo.Echo) {
 	//log
 	router.GET(PREFIX+"/log", showLog)
 	router.GET(PREFIX+"/log/since", showLogSince)
+	router.GET(PREFIX+"/log/eat", showEATLog)
 
 	//live
 	router.GET(PREFIX+"/live", showLive)

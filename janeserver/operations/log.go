@@ -48,3 +48,20 @@ func GetLogEntriesSince(duration string) ([]structures.LogEntry, error) {
 
 	return logentries, dbcursorerror
 }
+
+// GetLogEntriesForChannelSince returns the log entries of one channel (e.g. "EAT") made after
+// since, newest first. Used by the EAT service's summary page.
+func GetLogEntriesForChannelSince(channel string, since structures.Timestamp) ([]structures.LogEntry, error) {
+	var logentries []structures.LogEntry
+
+	filter := bson.D{{"channel", channel}, {"timestamp", bson.D{{"$gt", since}}}}
+	options := options.Find().SetSort(bson.D{{"timestamp", -1}})
+
+	dbcursor, err := datalayer.DB.Collection("log").Find(context.TODO(), filter, options)
+	if err != nil { // a nil cursor would panic below (#166)
+		return nil, err
+	}
+	dbcursorerror := dbcursor.All(context.TODO(), &logentries)
+
+	return logentries, dbcursorerror
+}

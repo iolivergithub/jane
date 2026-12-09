@@ -147,15 +147,30 @@ func (s *signerState) sign(message []byte) ([]byte, error) {
 	return sig, nil
 }
 
-// load obtains a crypto.Signer from the given source and works out alg and kid for it.
-// Further sources (PKCS#11, TPM, KMS) can be added here: anything returning a crypto.Signer.
+// purpose names what a key signs, for the start-up messages: the footer key (signing: keyfile:)
+// or another key loaded with LoadKey, e.g. the EAT service's token key (eat: signingkey:).
+type purpose struct {
+	what      string // e.g. "footer", "EAT token"
+	configKey string // e.g. "signing: keyfile:"
+	signed    string // e.g. "footers", "tokens"
+}
+
+var footerPurpose = purpose{"footer", "signing: keyfile:", "footers"}
+
+// load obtains the footer signing key. See loadFor.
 func load(keyfile string) (*signerState, error) {
+	return loadFor(keyfile, footerPurpose)
+}
+
+// loadFor obtains a crypto.Signer from the given source and works out alg and kid for it.
+// Further sources (PKCS#11, TPM, KMS) can be added here: anything returning a crypto.Signer.
+func loadFor(keyfile string, p purpose) (*signerState, error) {
 	var signer crypto.Signer
 	var err error
 	status := Status{}
 
 	if keyfile == "" {
-		fmt.Printf("WARNING: no signing key configured (signing: keyfile:). Generating an ephemeral ML-DSA-65 key; footers signed with it cannot be verified after Jane stops.\n")
+		fmt.Printf("WARNING: no signing key configured (%v). Generating an ephemeral ML-DSA-65 key; %v signed with it cannot be verified after Jane stops.\n", p.configKey, p.signed)
 		signer, err = mldsa.GenerateKey(mldsa.MLDSA65())
 		if err != nil {
 			return nil, fmt.Errorf("generating ephemeral key: %w", err)
@@ -184,10 +199,10 @@ func load(keyfile string) (*signerState, error) {
 	status.Kid = kid
 	status.PQ = alg.pq
 	if !alg.pq {
-		fmt.Printf("WARNING: the footer signing key (%v) is not quantum-resistant; an ML-DSA key is recommended (see docs/signing.md).\n", keytype)
+		fmt.Printf("WARNING: the %v signing key (%v) is not quantum-resistant; an ML-DSA key is recommended (see docs/signing.md).\n", p.what, keytype)
 	}
 
-	fmt.Printf("JANE: footer signing with %v key %v (%v), source %v\n", keytype, kid, alg.name, status.Source)
+	fmt.Printf("JANE: %v signing with %v key %v (%v), source %v\n", p.what, keytype, kid, alg.name, status.Source)
 	return &signerState{signer, alg, status}, nil
 }
 

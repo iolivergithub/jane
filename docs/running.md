@@ -55,6 +55,7 @@ Setting them up without accounts is in the [Quick start](quickstart.md) (steps 1
 | `--startREST=false` | true | don't start the REST API |
 | `--startWebUI=false` | true | don't start the Web UI |
 | `--startx3270=false` | true | don't start the x3270 (tn3270) interface |
+| `--startEAT=false` | true | don't start the EAT service (it starts only if the configuration has an `eat:` section with a `port`) |
 
 ### Configuration file
 
@@ -68,10 +69,11 @@ The packaged `/etc/opt/jane/config.yaml` lists every option with comments; a com
 | `rest` | `port` (8520), `listenon`, `usehttp`, `crt`, `key` | REST API. `listenon`: address to bind, `0.0.0.0` or empty for all, `127.0.0.1` for this machine only. `usehttp: true` serves plain HTTP; otherwise HTTPS with `crt`/`key` |
 | `web` | `port` (8540), `listenon`, `usehttp`, `crt`, `key` | Web UI, as for `rest` |
 | `x3270` | `port` (3270), `listenon` | tn3270 terminal interface; never encrypted |
+| `eat` (optional) | `port`, `listenon`, `usehttp`, `crt`, `key`, `signingkey`, `defaultttl` (900), `maxttl` (3600), `maxsessionage` (3600, 0 = no limit) | EAT service; not started without a `port`. `signingkey` signs the tokens and is separate from the footer key. See [The EAT service](eat.md) |
 | `logging` | `logfilelocation`, `sessionupdatelogging` | Jane's log file (CSV, one entry per line), and whether to log every claim and result added to a session |
 | `signing` (optional) | `keyfile` | PEM private key for claim, result and session footers; without it an ephemeral ML-DSA-65 key is made at each start. ML-DSA keys are recommended (quantum-resistant). See [Signing](signing.md) |
 | `sessions` (optional) | `longsession` (60), `refresh` (2) | sessions open longer than `longsession` seconds (minimum 30) are flagged LONG SESSION; while a profile run is going its session pages reload every `refresh` seconds, `0` switches it off. See [Sessions](sessions.md) |
-| `auth` (optional) | `web`, `rest`, `x3270`, `sessiontimeout` (30m) | logins per interface; without the section nothing asks for a login. See [Authentication](authentication.md) |
+| `auth` (optional) | `web`, `rest`, `eat`, `x3270`, `sessiontimeout` (30m) | logins per interface; without the section nothing asks for a login. See [Authentication](authentication.md) |
 
 Restart Jane after changing the file.
 

@@ -40,6 +40,22 @@ x3270:
   listenon: 0.0.0.0
     
 
+#EAT service (optional - if this section is missing, the service is not started; see docs/eat.md)
+#signingkey: the key that signs tokens, separate from the footer key; if missing, an ephemeral ML-DSA-65 key
+#defaultttl/maxttl: token lifetimes in seconds (defaults 900 and 3600)
+#maxsessionage: seconds after a session closed during which tokens may be issued for it (default 3600, 0 = no limit)
+#eat:
+#  port: 8550
+#  crt: temporary.crt
+#  key: temporary.key
+#  usehttp: true
+#  listenon: 0.0.0.0
+#  signingkey: /etc/opt/jane/eat.key
+#  defaultttl: 900
+#  maxttl: 3600
+#  maxsessionage: 3600
+
+
 #Log file
 logging:
   logfilelocation: /tmp/ga10.log
@@ -68,5 +84,6 @@ logging:
 #auth:
 #  web: true            # require a login for the Web UI
 #  rest: false          # require an API key for the REST API (jp/scripts send Authorization: Bearer jane_...; see docs/authentication.md)
+#  eat: false           # require an API key for the EAT service (the same keys as the REST API)
 #  x3270: false         # require a logon on the x3270 interface (passwords travel unencrypted)
 #  sessiontimeout: 30m  # Web UI login, or x3270 logon, expires after this long without use

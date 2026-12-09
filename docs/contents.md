@@ -24,6 +24,7 @@ Jane is a remote attestation engine: it holds known-good values for machines (el
 - [Attestation profiles](attestationprofiles.md): profiles stored on elements, running them (REST, Web UI, `jp remoteattest`), following relationships, what a run records.
 - [The provisioning language](provisioning.md): every key of a provisioning file, rules and parameters, variables and their scope, attestation profiles and follow.
 - [Authentication](authentication.md): logins for the Web UI, REST API and x3270, and Jane's users.
+- [The EAT service](eat.md): signed, time-limited attestation result tokens (EAR) for closed sessions, and checking them.
 - [Compiling](compiling.md): building from source, tests, building the packages.
 
 **Data structures**

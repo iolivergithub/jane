@@ -31,7 +31,7 @@ x3270:
   listenon: 127.0.0.1
 ```
 
-Add a host firewall (e.g. `nftables`) allowing only what you use: 8540 (Web UI), 8520 (REST, for jp on other elements), 8081 (MQTT WebSockets, for the Live page).
+Add a host firewall (e.g. `nftables`) allowing only what you use: 8540 (Web UI), 8520 (REST, for jp on other elements), 8550 (EAT service, if configured, for relying parties), 8081 (MQTT WebSockets, for the Live page).
 
 **Check:** `sudo ss -ltnp | grep janeserver` shows each port on the address you set.
 

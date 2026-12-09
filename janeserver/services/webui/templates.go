@@ -73,6 +73,7 @@ func parseTemplates(functions template.FuncMap) map[string]*template.Template {
 	page("pcrnames.html")
 	page("pcrname.html")
 	page("log.html")
+	page("eatlog.html")
 
 	page("opaqueobjects.html")
 	page("opaqueobject.html")
