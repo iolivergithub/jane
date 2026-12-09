@@ -6,7 +6,7 @@ Jane is the remote attestation engine of a trusted or confidential computing env
 
 | Directory | Contents |
 |---|---|
-| `janeserver/` | the attestation engine: Web UI, REST API and x3270 terminal interface |
+| `janeserver/` | the attestation engine: Web UI, REST API, x3270 terminal interface and EAT service (signed attestation result tokens) |
 | `tarzan/` | tarzan, the reference trust agent |
 | `provisioner/` | jp, which registers an element with Jane, provisions its TPM and attests it |
 | `extractor/` | jp_extract, which copies an element and everything belonging to it out of Jane's database into a JSON file and, optionally, deletes it from Jane |

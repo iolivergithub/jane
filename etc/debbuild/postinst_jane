@@ -140,11 +140,12 @@ check_read() {
 }
 
 if [ -r "$CONF" ]; then
-    for sec in rest web; do
+    for sec in rest web eat; do
         check_read "$(cfgval $sec crt)" "$sec: crt"
         check_read "$(cfgval $sec key)" "$sec: key"
     done
     check_read "$(cfgval signing keyfile)" "signing: keyfile"
+    check_read "$(cfgval eat signingkey)" "eat: signingkey"
 
     LOG=$(cfgval logging logfilelocation)
     if [ -n "$LOG" ]; then

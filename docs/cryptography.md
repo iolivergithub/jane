@@ -19,8 +19,8 @@ This page lists every cryptographic algorithm Jane, tarzan, jp and the other too
 
 Since 1.7.0 (#163), Jane can protect what it produces itself with post-quantum algorithms:
 
-- **Signatures Jane makes are quantum-resistant when its key is ML-DSA.** The footers on claims, results and sessions are signed with ML-DSA-44, -65 or -87 (FIPS 204) when `signing: keyfile:` names an ML-DSA key, and the key Jane makes for itself when none is configured is ML-DSA-65. RSA, ECDSA and Ed25519 keys are still accepted, with a warning at start-up and on the Web UI home page. See [Signing](signing.md).
-- **Jane's HTTPS is protected against "harvest now, decrypt later".** The Web UI and REST API accept TLS 1.3 only, so every connection can use Go's hybrid post-quantum key exchange X25519MLKEM768 (ML-KEM-768, FIPS 203, combined with X25519). Clients that support it (jp, jane-forensics, current browsers) use it.
+- **Signatures Jane makes are quantum-resistant when its key is ML-DSA.** The footers on claims, results and sessions are signed with ML-DSA-44, -65 or -87 (FIPS 204) when `signing: keyfile:` names an ML-DSA key, and the key Jane makes for itself when none is configured is ML-DSA-65. The same holds for the EAT service's attestation result tokens and their own key (`eat: signingkey:`). RSA, ECDSA and Ed25519 keys are still accepted, with a warning at start-up and on the Web UI home page. See [Signing](signing.md).
+- **Jane's HTTPS is protected against "harvest now, decrypt later".** The Web UI, REST API and EAT service accept TLS 1.3 only, so every connection can use Go's hybrid post-quantum key exchange X25519MLKEM768 (ML-KEM-768, FIPS 203, combined with X25519). Clients that support it (jp, jane-forensics, current browsers) use it.
 - **Hashes and password hashing need no change.** SHA-256 and larger, SHAKE and Argon2id keep an adequate margin against known quantum attacks.
 
 Jane cannot make the evidence it verifies quantum-resistant:
@@ -44,8 +44,9 @@ What this means for Jane:
   | Key | Recommended | Fallback |
   |---|---|---|
   | Footer signing key (`signing: keyfile:`) | ML-DSA-65 (or -44/-87); the ephemeral key is ML-DSA-65 | ECDSA P-384, if OpenSSL is older than 3.5 (not quantum-resistant) |
-  | TLS key exchange (Web UI, REST) | X25519MLKEM768, offered on every connection | — |
-  | TLS certificate (Web UI, REST) | ECDSA P-384 | RSA-3072 or larger |
+  | EAT token signing key (`eat: signingkey:`) | ML-DSA-65 (or -44/-87); the ephemeral key is ML-DSA-65 | ECDSA P-384, if OpenSSL is older than 3.5 (not quantum-resistant) |
+  | TLS key exchange (Web UI, REST, EAT) | X25519MLKEM768, offered on every connection | — |
+  | TLS certificate (Web UI, REST, EAT) | ECDSA P-384 | RSA-3072 or larger |
 
 - **Where Jane does not choose, it does not change anything.** The TPM's keys (EK and AK, mostly RSA-2048 or ECC P-256), its quote and GetTime signatures, credential activation to the EK and the manufacturers' EK certificates are what the TPMs and their makers provide. Moving them to larger keys or to ML-DSA/ML-KEM is up to the TPMs (TPM 2.0 Library 1.85), not Jane. Jane verifies RSA AKs of any size; ECC AKs and ECC EK checks remain unsupported.
 - **Classical keys still work.** Jane accepts RSA, ECDSA and Ed25519 footer keys with a warning, and does not refuse any key size Go accepts; whether to keep using them until 2030/2035 is the operator's decision.
@@ -70,6 +71,8 @@ Jane ships with **temporary example keys**, for trying HTTPS out only (#170): `R
 | Footer signatures on claims, results, sessions | ML-DSA-44/65/87 (pure ML-DSA, empty context; `alg` `ML-DSA-44`/`-65`/`-87`), or PS256 (RSA-PSS, SHA-256), ES256/384/512 (ECDSA P-256/384/521, raw r‖s), EdDSA (Ed25519); the key decides | `signing/signing.go` |
 | Ephemeral footer key (no `signing: keyfile:`) | ML-DSA-65, new at each start | `signing/signing.go` |
 | Footer hash and key ID (`kid`) | SHA-256 over canonical JSON; SHA-256 of the public key's SubjectPublicKeyInfo | `signing/` |
+| EAT tokens (EAR as JWT) | JWS signed with the token key, the same algorithms and `kid` as footers; checked by `/ear/verify`; public key as a JWK Set (ML-DSA as `AKP`); token hash in the log: SHA-256 | `services/eat/`, `signing/key.go` |
+| Ephemeral EAT token key (no `eat: signingkey:`) | ML-DSA-65, new at each start | `signing/key.go` |
 | Quote and GetTime signature check (`tpm2_validSignature`) | RSASSA-PKCS1-v1.5 with the hash in the signature (SHA-256 from tarzan); ECC AKs are not supported | `utilities/tpm.go`, `rules/tpm2rules/signature.go` |
 | PCR digest check (`tpm2_pcrDigest`) | the quote's hash algorithm, normally SHA-256 | `rules/tpm2rules/` |
 | PCR banks and UEFI event log replay | SHA-1, SHA-256, SHA-384, SHA-512, as the TPM and firmware use them | `rules/tpm2rules/`, `lib/uefi` |
@@ -80,7 +83,7 @@ Jane ships with **temporary example keys**, for trying HTTPS out only (#170): `R
 | Web UI passwords | Argon2id (m = 19456 KiB, t = 2, p = 1, 32-byte output, 16-byte salt), constant-time comparison | `auth/password.go` |
 | REST API keys | SHA-256 of the key (keys are 256 random bits, so no salt or slow hash is needed) | `auth/restkeys.go` |
 | Web UI login sessions | random token from `crypto/rand` in an HttpOnly, SameSite=Lax cookie (Secure over HTTPS) | `auth/` |
-| HTTPS server (Web UI, REST) | TLS 1.3 only; Go's default cipher suites and key exchanges, X25519MLKEM768 first; certificate RSA or EC | `services/webui/initwebapi.go`, `services/restapi/initrestapi.go` |
+| HTTPS server (Web UI, REST, EAT) | TLS 1.3 only; Go's default cipher suites and key exchanges, X25519MLKEM768 first; certificate RSA or EC | `services/webui/initwebapi.go`, `services/restapi/initrestapi.go`, `services/eat/initeat.go` |
 | HTTPS client (`tpm2_ekCertIssuer` issuer URLs, loading the standard intents from GitHub) | Go defaults: TLS 1.2 or 1.3, X25519MLKEM768 offered | rules, Web UI |
 | Item IDs | UUID version 4 (identifiers, not secrets) | `utilities/identifiers.go` |
 | Log entries | SHA-256 per entry | `logging/` |
@@ -139,6 +142,7 @@ Neither tool signs its output. A jp_extract file can be signed afterwards with a
 | Connection | Encryption | Post-quantum key exchange |
 |---|---|---|
 | Browser → Web UI, jp/jane-forensics/curl → REST API | TLS 1.3 (with `usehttp: false`) | yes, X25519MLKEM768, if the client offers it |
+| Relying parties → EAT service | TLS 1.3 (with `eat: usehttp: false`) | yes, X25519MLKEM768, if the client offers it |
 | Jane → tarzan | none (plain HTTP) | no; only TPM-signed claims are protected, by a classical signature |
 | Jane → issuer URLs (`tpm2_ekCertIssuer`) | TLS if `https://` | if the server supports it |
 | Jane, jp_extract, addjaneuser → MongoDB | none on the same machine; TLS with `tls=true` in the connection string | if MongoDB's TLS library offers it (OpenSSL 3.5 or later) |
@@ -151,8 +155,8 @@ To see what a connection negotiated: in Chrome or Firefox, the page's security d
 
 | Algorithm | Used for | Quantum-resistant |
 |---|---|---|
-| ML-DSA-44/65/87 | Jane's footers (recommended, ephemeral default); EK certificates, if signed so | yes |
-| ML-KEM-768 (in X25519MLKEM768) | TLS key exchange to the Web UI and REST API | yes (hybrid) |
+| ML-DSA-44/65/87 | Jane's footers and EAT tokens (recommended, ephemeral default); EK certificates, if signed so | yes |
+| ML-KEM-768 (in X25519MLKEM768) | TLS key exchange to the Web UI, REST API and EAT service | yes (hybrid) |
 | RSA-2048 (RSASSA, PSS, OAEP) | TPM AK and EK, quote and GetTime signatures, credential activation, classical footer keys, certificates; the temporary example TLS key | no; deprecated after 2030 by NIST IR 8547 |
 | ECDSA, ECDH (P-256/384/521), X25519, Ed25519 | ECC EKs, EK certificates, classical footer keys (P-384 is the recommended fallback), TLS certificates (P-384 recommended), TLS key exchange on its own | no; deprecated after 2030 by NIST IR 8547, at every size |
 | SHA-256, SHA-384, SHA-512, SHAKE128/256 | footer hashes, key IDs, PCRs, event logs, API keys, fingerprints, nonces | yes, at the output sizes used |
