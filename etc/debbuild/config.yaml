@@ -58,6 +58,8 @@ x3270:
 #       chown root:jane /etc/opt/jane/eat.key; chmod 640 /etc/opt/jane/eat.key
 #defaultttl: token lifetime in seconds when the request gives none (default 900)
 #maxttl: the longest lifetime in seconds a request may ask for (default 3600); longer requests are refused
+#maxsessionage: how long in seconds after a session closed tokens may be issued for it (default 3600, 0 = no limit);
+#  a token also expires by then, and /ear/verify fails tokens whose evidence is older
 #eat:
 #  port: 8550
 #  crt: /etc/opt/jane/REPLACE_ME.crt
@@ -67,6 +69,7 @@ x3270:
 #  signingkey: /etc/opt/jane/eat.key
 #  defaultttl: 900
 #  maxttl: 3600
+#  maxsessionage: 3600
 
 
 #Log file

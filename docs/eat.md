@@ -22,6 +22,7 @@ eat:
   signingkey: /etc/opt/jane/eat.key # the token signing key
   defaultttl: 900                   # seconds, when the request gives no ttl
   maxttl: 3600                      # seconds, the longest a request may ask for
+  maxsessionage: 3600               # seconds after a session closed that it may be vouched for
 ```
 
 | Key | Default | Meaning |
@@ -31,6 +32,7 @@ eat:
 | `signingkey` | ephemeral ML-DSA-65 key | PEM private key that signs the tokens, **separate from the footer key** (`signing: keyfile:`). The same key types as footers: ML-DSA-44/65/87 (recommended), RSA (PS256), ECDSA P-256/384/521, Ed25519. Without it a new key is made at each start, and tokens issued before a restart can no longer be checked. See [Signing](signing.md) for making a key |
 | `defaultttl` | 900 | token lifetime in seconds when the request gives none |
 | `maxttl` | 3600 | the longest lifetime in seconds a request may ask for; a longer `ttl` is refused (400). A `defaultttl` above `maxttl` is lowered to it |
+| `maxsessionage` | 3600 | how long, in seconds after a session closed, Jane will vouch for its evidence; `0` means no limit. See [How old a session may be](#how-old-a-session-may-be) |
 
 **Authentication** uses the REST API's keys: with `auth: eat: true` every request except `GET /.well-known/jwks.json` (and `/ear/jwks`, which redirects to it) needs `Authorization: Bearer jane_...`, a key made with `addjaneuser --apikey` (see [Authentication](authentication.md)). Failed attempts count towards the same limit as REST and the Web UI. With `auth: eat: false` (or no `auth:` section) no key is needed.
 
@@ -60,7 +62,18 @@ The body is optional JSON:
 | `ttl` | `defaultttl` | token lifetime in seconds, at most `maxttl` |
 | `children` | `true` | also include the sessions opened under this one (a profile run's followed elements), at any depth |
 
-The response is the token itself, `Content-Type: application/eat+jwt`. Errors: **404** the session doesn't exist; **409** it is still open (tokens are only for closed sessions); **400** a bad body, nonce or ttl; **503** the token could not be signed.
+The response is the token itself, `Content-Type: application/eat+jwt`. Errors: **404** the session doesn't exist; **409** it is still open (tokens are only for closed sessions), or its evidence is older than `maxsessionage`; **400** a bad body, nonce or ttl; **503** the token could not be signed.
+
+### How old a session may be
+
+A token is a statement about evidence collected when the session ran, but its `iat` and `exp` are about the token. Without a limit, a token issued today for a session that closed a year ago would look as fresh as any other. So:
+
+- The **evidence time** is when the oldest session included in the token closed (the session itself, or a child session that closed earlier). It is in the token as `jane.session.evidence`.
+- A token is only issued while the evidence is younger than `maxsessionage`; otherwise **409**, with the evidence time and its age.
+- A token **expires no later than** `maxsessionage` after the evidence time: `exp` is the smaller of *now + ttl* and *evidence + maxsessionage*. With the defaults, a token asked for 50 minutes after the session closed lives 10 minutes, not 15.
+- `/ear/verify` checks the evidence age again against the *current* `maxsessionage`, so lowering it also catches tokens issued before.
+
+With `maxsessionage: 0` there is no limit: any closed session can be vouched for, and `exp` is always *now + ttl*. A relying party must then look at `jane.session.evidence` itself.
 
 **What a nonce proves.** A nonce given here shows that the *token* is fresh, not that the *evidence* is: the claims were collected when the session ran. Whether the relying party's nonce should go into the attestation itself (e.g. as the TPM quote nonce) is still open.
 
@@ -80,6 +93,7 @@ The JOSE header is `{"alg": "ML-DSA-65", "kid": "sha256:…", "typ": "eat+jwt"}`
     "sid": "5c0e9f4a-…",
     "opened": "2026-12-07T18:39:12.123Z",
     "closed": "2026-12-07T18:39:58.456Z",
+    "evidence": "2026-12-07T18:39:41.002Z",
     "profile": "default",
     "children": ["8a7b…"],
     "server": "ASVR_GO_1"
@@ -99,7 +113,7 @@ The JOSE header is `{"alg": "ML-DSA-65", "kid": "sha256:…", "typ": "eat+jwt"}`
 ```
 
 - **`jti`** identifies the token; it is in Jane's log entry for the token.
-- **`jane.session`**: the session, its parent (if any), its attestation profile (for a profile run), the sessions under it whose results are included (`children`) and any left out because they were still open (`openchildren`), and the `system: name:` of the Jane that issued it.
+- **`jane.session`**: the session, its parent (if any), the evidence time (`evidence`, see above), its attestation profile (for a profile run), the sessions under it whose results are included (`children`) and any left out because they were still open (`openchildren`), and the `system: name:` of the Jane that issued it.
 - **`submods`**: one entry per element attested in those sessions, keyed by its item ID. **`ear.status`** is always `none`. **`jane.results`** lists the element's results by reference (session, result, claim and expected value IDs), with the intent, the rule, and the result as a name (`Success`, `Fail`, `VerifyCallFailure`, `VerifyClaimErrorAttempt`, `NoResult`, `MissingExpectedValue`, `RuleCallFailure`, `UnsetResultValue`) and its code. The evidence itself is not in the token; the IDs lead back to it in Jane.
 - **`cnf`** (RFC 7800) is the element's **TPM attestation key** (AK) as a JWK, from the element as it was when attested (the claim's copy), so the token names the key actually used even if the TPM is reprovisioned later. It is there only if the element has an AK Jane can read (today, as for the tpm2 rules, RSA). A relying party can ask the machine to prove it holds that key, e.g. with a TPM quote over its own nonce; that exchange is between them, outside Jane. `cnf` says *Jane attested a machine holding this AK*; that the AK lives in a genuine TPM depends on how it was provisioned.
 - `jane.*` are Jane's own (private) claims, allowed by JWT and by EAR's extension point.
@@ -115,6 +129,7 @@ Anyone with the public key from `/.well-known/jwks.json` can check a token's sig
     { "name": "format",    "result": "pass" },
     { "name": "signature", "result": "pass", "message": "signed with ML-DSA-65 key sha256:…" },
     { "name": "expiry",    "result": "pass", "message": "expires at 2026-12-07T18:54:58Z" },
+    { "name": "evidence",  "result": "pass", "message": "collected 4m12s ago" },
     { "name": "session",   "result": "pass", "message": "2 session(s) in Jane" },
     { "name": "elements",  "result": "pass", "message": "2 element(s) in Jane" }
   ],
@@ -122,7 +137,7 @@ Anyone with the public key from `/.well-known/jwks.json` can check a token's sig
 }
 ```
 
-The first three checks are **stateless**: the token can be read, it is signed with this Jane's token key, and it has not expired. The last two are **stateful**: its session (and the sessions under it) and its elements are still in Jane, e.g. not removed with `jp_extract --delete`. Each check says `pass`, `fail` or `skipped`, so a correctly signed token whose session has since gone is visible as such. `valid` is true only if every check passes. Only tokens signed with this Jane's current token key are recognised.
+The first four checks are **stateless**: the token can be read, it is signed with this Jane's token key, it has not expired, and its evidence is not older than the current `maxsessionage`. The last two are **stateful**: its session (and the sessions under it) and its elements are still in Jane, e.g. not removed with `jp_extract --delete`. Each check says `pass`, `fail` or `skipped`, so a correctly signed token whose session has since gone is visible as such. `valid` is true only if every check passes. Only tokens signed with this Jane's current token key are recognised.
 
 ## Log entries
 
@@ -140,7 +155,7 @@ Jane does not store tokens; the log is the record of what was issued.
 ## Limitations and open questions
 
 - **No trust decisions.** `ear.status` is always `none`. A `decision:` section for attestation profiles, with interchangeable decision engines, has been discussed and is deferred.
-- **Evidence freshness.** The `nonce` only shows that the token is fresh, not the evidence (see above). Whether a relying party's nonce should be given when the session is opened and used in the attestation itself is open.
+- **Evidence freshness.** `maxsessionage` bounds how old the evidence may be, and the `nonce` only shows that the token is fresh. Whether a relying party's nonce should be given when the session is opened and used in the attestation itself is open.
 - **One token key at a time.** The JWKS publishes only the current key, and `/ear/verify` only accepts it. After the key is changed, or after a restart with an ephemeral key, tokens issued earlier can no longer be checked. Publishing previous public keys is a possible addition.
 - **`cnf` for RSA AKs only**, as for the tpm2 rules.
 - **API keys are shared with the REST API.** A separate set of keys for relying parties may come later.

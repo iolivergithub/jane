@@ -112,8 +112,15 @@ func postSessionToken(c echo.Context) error {
 		return echo.NewHTTPError(http.StatusInternalServerError, err.Error())
 	}
 
+	// the token ends no later than eat: maxsessionage: after the evidence was collected
 	now := time.Now()
-	t := assemble(g, req.Nonce, now, time.Duration(ttl)*time.Second, utilities.MakeID(), configuration.ConfigData.System.Name)
+	evidence := g.evidenceTime()
+	life, err := lifetime(now, evidence, time.Duration(ttl)*time.Second, maxSessionAge())
+	if err != nil {
+		return echo.NewHTTPError(http.StatusConflict, fmt.Sprintf("session %v: its evidence is from %v, %v ago, older than eat: maxsessionage: (%v)",
+			sid, evidence.UTC().Format(time.RFC3339), now.Sub(evidence).Truncate(time.Second), maxSessionAge()))
+	}
+	t := assemble(g, req.Nonce, now, life, utilities.MakeID(), configuration.ConfigData.System.Name)
 
 	token, err := encode(tokenKey, t)
 	if err != nil {
@@ -144,14 +151,14 @@ type check struct {
 
 type verifyResponse struct {
 	Valid  bool           `json:"valid"`  // every check passed
-	Checks []check        `json:"checks"` // format, signature, expiry, session, elements
+	Checks []check        `json:"checks"` // format, signature, expiry, evidence, session, elements
 	Claims map[string]any `json:"claims,omitempty"`
 }
 
 // postVerify checks a token: the body is the token itself, or JSON {"token": "..."}.
 //
-// Stateless checks: the token's form, its signature with the token key and that it has not
-// expired. Stateful checks: the session it is for (and those under it) and its elements still
+// Stateless checks: the token's form, its signature with the token key, that it has not
+// expired and that its evidence is not older than eat: maxsessionage:. Stateful checks: the session it is for (and those under it) and its elements still
 // exist in Jane. Every check is reported; valid is true only if all of them pass.
 func postVerify(c echo.Context) error {
 	body, err := readBody(c)
@@ -194,6 +201,26 @@ func postVerify(c echo.Context) error {
 	return c.JSON(http.StatusOK, resp)
 }
 
+// evidenceCheck checks the age of a token's evidence against maxAge (0: no limit).
+func evidenceCheck(s tokenSession, now time.Time, maxAge time.Duration) (string, error, bool, string) {
+	when := s.Evidence
+	if when == "" {
+		when = s.Closed
+	}
+	t, err := time.Parse(time.RFC3339Nano, when)
+	if err != nil {
+		return "evidence", fmt.Errorf("the token gives no evidence time"), false, ""
+	}
+	age := now.Sub(t).Truncate(time.Second)
+	if maxAge <= 0 {
+		return "evidence", nil, false, fmt.Sprintf("collected %v ago (no limit)", age)
+	}
+	if age >= maxAge {
+		return "evidence", fmt.Errorf("collected %v ago, older than eat: maxsessionage: (%v)", age, maxAge), false, ""
+	}
+	return "evidence", nil, false, fmt.Sprintf("collected %v ago", age)
+}
+
 // verify makes the checks of postVerify.
 func verify(token string, now time.Time) verifyResponse {
 	resp := verifyResponse{}
@@ -211,7 +238,7 @@ func verify(token string, now time.Time) verifyResponse {
 	d, err := decode(token)
 	add("format", err, false, "")
 	if err != nil {
-		for _, n := range []string{"signature", "expiry", "session", "elements"} {
+		for _, n := range []string{"signature", "expiry", "evidence", "session", "elements"} {
 			add(n, nil, true, "the token could not be read")
 		}
 		return resp
@@ -237,6 +264,10 @@ func verify(token string, now time.Time) verifyResponse {
 	default:
 		add("expiry", nil, false, fmt.Sprintf("expires at %v", exp.UTC().Format(time.RFC3339)))
 	}
+
+	// evidence age, against the current eat: maxsessionage: (the limit may have been lowered
+	// since the token was issued); tokens without jane.session.evidence fall back to closed
+	add(evidenceCheck(d.token.Session, now, maxSessionAge()))
 
 	// session, and the sessions under it that the token includes, still in Jane
 	sids := append([]string{d.token.Session.SID}, d.token.Session.Children...)

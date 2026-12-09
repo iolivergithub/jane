@@ -46,6 +46,7 @@ type tokenSession struct {
 	Parent       string   `json:"parent,omitempty"`
 	Opened       string   `json:"opened"`
 	Closed       string   `json:"closed"`
+	Evidence     string   `json:"evidence"`               // when the oldest included session closed: the age of the evidence
 	Profile      string   `json:"profile,omitempty"`      // the attestation profile, for a profile run
 	Children     []string `json:"children,omitempty"`     // sessions under this one whose results are included
 	OpenChildren []string `json:"openchildren,omitempty"` // sessions under this one still open, left out
@@ -93,7 +94,36 @@ type tokenRequest struct {
 // The errors the token endpoint maps to HTTP status codes.
 var (
 	errSessionOpen = fmt.Errorf("session is still open")
+	errSessionOld  = fmt.Errorf("session is too old")
 )
+
+// evidenceTime is when the oldest of the included sessions closed: the token can be no
+// fresher than that.
+func (g gathered) evidenceTime() time.Time {
+	oldest := g.root.Timing.Closed
+	for _, s := range g.sessions {
+		if s.Timing.Closed != 0 && s.Timing.Closed < oldest {
+			oldest = s.Timing.Closed
+		}
+	}
+	return time.Unix(0, int64(oldest))
+}
+
+// lifetime is the token's lifetime: ttl, but ending no later than maxAge after the evidence
+// (maxAge 0: no limit). If that point has already passed, errSessionOld.
+func lifetime(now, evidence time.Time, ttl, maxAge time.Duration) (time.Duration, error) {
+	if maxAge <= 0 {
+		return ttl, nil
+	}
+	left := evidence.Add(maxAge).Sub(now).Truncate(time.Second)
+	if left < time.Second {
+		return 0, errSessionOld
+	}
+	if left < ttl {
+		return left, nil
+	}
+	return ttl, nil
+}
 
 // gathered is everything a token is made from.
 type gathered struct {
@@ -190,6 +220,7 @@ func assemble(g gathered, nonce string, now time.Time, ttl time.Duration, id, se
 			Parent:       g.root.Parent,
 			Opened:       timestamp(g.root.Timing.Opened),
 			Closed:       timestamp(g.root.Timing.Closed),
+			Evidence:     g.evidenceTime().UTC().Format(time.RFC3339Nano),
 			OpenChildren: g.openChildren,
 			Server:       server,
 		},

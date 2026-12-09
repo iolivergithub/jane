@@ -43,6 +43,7 @@ x3270:
 #EAT service (optional - if this section is missing, the service is not started; see docs/eat.md)
 #signingkey: the key that signs tokens, separate from the footer key; if missing, an ephemeral ML-DSA-65 key
 #defaultttl/maxttl: token lifetimes in seconds (defaults 900 and 3600)
+#maxsessionage: seconds after a session closed during which tokens may be issued for it (default 3600, 0 = no limit)
 #eat:
 #  port: 8550
 #  crt: temporary.crt
@@ -52,6 +53,7 @@ x3270:
 #  signingkey: /etc/opt/jane/eat.key
 #  defaultttl: 900
 #  maxttl: 3600
+#  maxsessionage: 3600
 
 
 #Log file

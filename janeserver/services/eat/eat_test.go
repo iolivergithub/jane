@@ -198,3 +198,62 @@ func TestResultName(t *testing.T) {
 		t.Fatal("result names")
 	}
 }
+
+// The token ends no later than maxsessionage after the evidence; too old is refused.
+func TestLifetime(t *testing.T) {
+	now := time.Unix(1765276332, 0)
+	ttl := 15 * time.Minute
+	hour := time.Hour
+	for _, c := range []struct {
+		name     string
+		evidence time.Time
+		maxAge   time.Duration
+		want     time.Duration
+		old      bool
+	}{
+		{"fresh", now.Add(-time.Minute), hour, ttl, false},
+		{"capped", now.Add(-50 * time.Minute), hour, 10 * time.Minute, false},
+		{"too old", now.Add(-time.Hour), hour, 0, true},
+		{"a year old", now.Add(-365 * 24 * time.Hour), hour, 0, true},
+		{"no limit", now.Add(-365 * 24 * time.Hour), 0, ttl, false},
+	} {
+		got, err := lifetime(now, c.evidence, ttl, c.maxAge)
+		if c.old != (err == errSessionOld) || got != c.want {
+			t.Errorf("%v: got %v %v, want %v old %v", c.name, got, err, c.want, c.old)
+		}
+	}
+}
+
+// The evidence time is the oldest closed session included.
+func TestEvidenceTime(t *testing.T) {
+	g := testGathered(t)
+	if got := g.evidenceTime(); got != time.Unix(0, 2) {
+		t.Fatalf("evidence time %v", got)
+	}
+	g.sessions = g.sessions[:1]
+	if got := g.evidenceTime(); got != time.Unix(0, int64(g.root.Timing.Closed)) {
+		t.Fatalf("evidence time, root only: %v", got)
+	}
+}
+
+func TestEvidenceCheck(t *testing.T) {
+	now := time.Unix(1765276332, 0)
+	at := func(d time.Duration) string { return now.Add(-d).UTC().Format(time.RFC3339Nano) }
+	for _, c := range []struct {
+		name   string
+		s      tokenSession
+		maxAge time.Duration
+		fail   bool
+	}{
+		{"fresh", tokenSession{Evidence: at(time.Minute)}, time.Hour, false},
+		{"old", tokenSession{Evidence: at(2 * time.Hour)}, time.Hour, true},
+		{"no limit", tokenSession{Evidence: at(9000 * time.Hour)}, 0, false},
+		{"older token, closed only", tokenSession{Closed: at(2 * time.Hour)}, time.Hour, true},
+		{"no time", tokenSession{}, time.Hour, true},
+	} {
+		_, err, _, _ := evidenceCheck(c.s, now, c.maxAge)
+		if c.fail != (err != nil) {
+			t.Errorf("%v: %v", c.name, err)
+		}
+	}
+}

@@ -27,10 +27,11 @@ import (
 
 const PREFIX = ""
 
-// Token lifetimes in seconds when eat: defaultttl: and eat: maxttl: are missing.
+// Token lifetimes in seconds when eat: defaultttl:, eat: maxttl: and eat: maxsessionage: are missing.
 const (
-	defaultDefaultTTL = 900
-	defaultMaxTTL     = 3600
+	defaultDefaultTTL    = 900
+	defaultMaxTTL        = 3600
+	defaultMaxSessionAge = 3600
 )
 
 // The token signing key (eat: signingkey:), separate from the footer key.
@@ -66,6 +67,19 @@ func ttls() (int, int) {
 		def = max
 	}
 	return def, max
+}
+
+// maxSessionAge is how long after its evidence was collected a session may be vouched for
+// (eat: maxsessionage:); 0 means no limit.
+func maxSessionAge() time.Duration {
+	a := configuration.ConfigData.EAT.MaxSessionAge
+	switch {
+	case a == nil:
+		return defaultMaxSessionAge * time.Second
+	case *a <= 0:
+		return 0
+	}
+	return time.Duration(*a) * time.Second
 }
 
 func StartEATService(ctx context.Context) {
@@ -117,7 +131,11 @@ func StartEATService(ctx context.Context) {
 	addr := configuration.ListenAddress(listenon, port)
 
 	def, max := ttls()
-	msg := fmt.Sprintf("EAT tokens signed with %v key %v; lifetime default %vs, maximum %vs", tokenKey.Alg(), tokenKey.Kid(), def, max)
+	age := "no limit"
+	if a := maxSessionAge(); a > 0 {
+		age = fmt.Sprintf("%vs", int(a.Seconds()))
+	}
+	msg := fmt.Sprintf("EAT tokens signed with %v key %v; lifetime default %vs, maximum %vs; session age limit %v", tokenKey.Alg(), tokenKey.Kid(), def, max, age)
 	logging.MakeLogEntry("SYS", "startup", configuration.ConfigData.System.Name, "EAT", msg)
 
 	//start the server

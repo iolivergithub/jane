@@ -44,6 +44,8 @@ import (
 //                                                 an ephemeral ML-DSA-65 key is generated at each start.
 //  defaultttl: 900                             -- token lifetime in seconds when the request gives none
 //  maxttl: 3600                                -- longest lifetime in seconds a request may ask for
+//  maxsessionage: 3600                         -- seconds after a session closed during which tokens may be issued
+//                                                 for it, and after which they expire; 0 = no limit
 //
 //#Footer signing (optional)
 //signing:
@@ -93,6 +95,9 @@ type ConfigurationStruct struct {
 		SigningKey string // PEM private key for tokens, separate from the footer key; empty = ephemeral key
 		DefaultTTL int    // seconds; token lifetime when the request gives none (default 900)
 		MaxTTL     int    // seconds; longest lifetime a request may ask for (default 3600)
+		// seconds after a session closed during which tokens may be issued for it, and after which
+		// they expire; missing = 3600, 0 = no limit
+		MaxSessionAge *int
 	}
 	Logging struct {
 		LogFileLocation      string
