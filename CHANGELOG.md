@@ -4,7 +4,8 @@ All notable changes to Jane are listed here, newest first. Days with several
 commits are grouped into a single entry. Versions before 1.0 are assigned
 retrospectively.
 
-## [Unreleased]
+## [1.7.4] – 2026-12-09
+A configuration and documentation release for the EAT service; no code changes.
 - **The packaged configuration runs the EAT service.** `etc/debbuild/config.yaml` (deb, Windows zip, container image) and `janeserver/config.yaml` have an active `eat:` section: port 8550, plain HTTP like the other interfaces, every parameter spelled out (`defaultttl`, `maxttl`, `maxsessionage`), `signingkey` commented out (ephemeral key). Delete the section, or start Jane with `--startEAT=false`, to switch it off. An upgraded deb keeps a changed `config.yaml`.
 - The deb's post-install check also checks `eat: crt`, `eat: key` and `eat: signingkey`.
 - The container image exposes port 8550; `jane-k8s.yaml` publishes it.
