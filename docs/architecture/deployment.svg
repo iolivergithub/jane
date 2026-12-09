@@ -40,19 +40,24 @@
 
       <!-- clients -->
       <g>
-        <rect x="75" y="24" width="240" height="60" class="cmp"/>
-        <circle cx="95" cy="40" r="6" class="actor"/><path d="M95,46 V62 M87,52 H103 M95,62 L88,73 M95,62 L102,73" class="actor"/>
-        <text x="114" y="45" class="st">«actor»</text><text x="114" y="63" class="nm">Scripts · curl · Ansible</text>
+        <rect x="72" y="24" width="210" height="60" class="cmp"/>
+        <circle cx="92" cy="40" r="6" class="actor"/><path d="M92,46 V62 M84,52 H100 M92,62 L85,73 M92,62 L99,73" class="actor"/>
+        <text x="111" y="45" class="st">«actor»</text><text x="111" y="63" class="nm">Scripts · jp · curl</text>
       </g>
       <g>
-        <rect x="390" y="24" width="220" height="60" class="cmp"/>
-        <circle cx="410" cy="40" r="6" class="actor"/><path d="M410,46 V62 M402,52 H418 M410,62 L403,73 M410,62 L417,73" class="actor"/>
-        <text x="429" y="45" class="st">«actor»</text><text x="429" y="63" class="nm">Operator · tn3270</text>
+        <rect x="289" y="24" width="210" height="60" class="cmp"/>
+        <circle cx="309" cy="40" r="6" class="actor"/><path d="M309,46 V62 M301,52 H317 M309,62 L302,73 M309,62 L316,73" class="actor"/>
+        <text x="328" y="45" class="st">«actor»</text><text x="328" y="63" class="nm">Operator · tn3270</text>
       </g>
       <g>
-        <rect x="700" y="24" width="220" height="60" class="cmp"/>
-        <circle cx="720" cy="40" r="6" class="actor"/><path d="M720,46 V62 M712,52 H728 M720,62 L713,73 M720,62 L727,73" class="actor"/>
-        <text x="739" y="45" class="st">«actor»</text><text x="739" y="63" class="nm">Operator · browser</text>
+        <rect x="506" y="24" width="210" height="60" class="cmp"/>
+        <circle cx="526" cy="40" r="6" class="actor"/><path d="M526,46 V62 M518,52 H534 M526,62 L519,73 M526,62 L533,73" class="actor"/>
+        <text x="545" y="45" class="st">«actor»</text><text x="545" y="63" class="nm">Operator · browser</text>
+      </g>
+      <g>
+        <rect x="722" y="24" width="210" height="60" class="cmp"/>
+        <circle cx="742" cy="40" r="6" class="actor"/><path d="M742,46 V62 M734,52 H750 M742,62 L735,73 M742,62 L749,73" class="actor"/>
+        <text x="761" y="45" class="st">«actor»</text><text x="761" y="63" class="nm">Relying party</text>
       </g>
 
       <!-- Jane server host node -->
@@ -69,34 +74,41 @@
       <g aria-hidden="true"><rect x="914" y="188" width="16" height="20" class="icon"/><rect x="909" y="192" width="10" height="5" class="icon"/><rect x="909" y="200" width="10" height="5" class="icon"/></g>
 
       <!-- services -->
-      <rect x="80" y="214" width="118" height="14" class="pkg"/><rect x="80" y="228" width="230" height="64" class="pkg"/>
+      <rect x="80" y="214" width="118" height="14" class="pkg"/><rect x="80" y="228" width="195" height="64" class="pkg"/>
       <text x="86" y="224.5" class="tab">services/restapi</text>
       <text x="92" y="248" class="nm">REST API</text>
-      <text x="92" y="266" class="sm">:8520 · JSON for jp, scripts</text>
+      <text x="92" y="266" class="sm">:8520 · JSON · jp, scripts</text>
       <text x="92" y="282" class="sm">/attest /verify /session …</text>
 
-      <rect x="385" y="214" width="112" height="14" class="pkg"/><rect x="385" y="228" width="230" height="64" class="pkg"/>
-      <text x="391" y="224.5" class="tab">services/x3270</text>
-      <text x="397" y="248" class="nm">x3270 UI</text>
-      <text x="397" y="266" class="sm">:3270 · tn3270 screens</text>
-      <text x="397" y="282" class="sm">attest · browse · log</text>
+      <rect x="297" y="214" width="112" height="14" class="pkg"/><rect x="297" y="228" width="195" height="64" class="pkg"/>
+      <text x="303" y="224.5" class="tab">services/x3270</text>
+      <text x="309" y="248" class="nm">x3270 UI</text>
+      <text x="309" y="266" class="sm">:3270 · tn3270 screens</text>
+      <text x="309" y="282" class="sm">attest · browse · log</text>
 
-      <rect x="695" y="214" width="112" height="14" class="pkg"/><rect x="695" y="228" width="230" height="64" class="pkg"/>
-      <text x="701" y="224.5" class="tab">services/webui</text>
-      <text x="707" y="248" class="nm">Web UI</text>
-      <text x="707" y="266" class="sm">:8540 · HTML (embedded)</text>
-      <text x="707" y="282" class="sm">attest · browse · live log</text>
+      <rect x="514" y="214" width="112" height="14" class="pkg"/><rect x="514" y="228" width="195" height="64" class="pkg"/>
+      <text x="520" y="224.5" class="tab">services/webui</text>
+      <text x="526" y="248" class="nm">Web UI</text>
+      <text x="526" y="266" class="sm">:8540 · HTML (embedded)</text>
+      <text x="526" y="282" class="sm">attest · browse · live log</text>
 
-      <path d="M195,84 V213" class="call"/><text x="201" y="118" class="lbl">HTTPS · JSON</text>
-      <path d="M500,84 V213" class="call"/><text x="506" y="118" class="lbl">tn3270</text>
-      <path d="M810,84 V213" class="call"/><text x="816" y="118" class="lbl">HTTPS</text>
+      <rect x="730" y="214" width="98" height="14" class="pkg"/><rect x="730" y="228" width="195" height="64" class="pkg"/>
+      <text x="736" y="224.5" class="tab">services/eat</text>
+      <text x="742" y="248" class="nm">EAT service</text>
+      <text x="742" y="266" class="sm">:8550 · signed EAR (JWT)</text>
+      <text x="742" y="282" class="sm">/ear/session · /ear/verify</text>
+
+      <path d="M177,84 V213" class="call"/><text x="183" y="118" class="lbl">HTTPS · JSON</text>
+      <path d="M394,84 V213" class="call"/><text x="400" y="118" class="lbl">tn3270</text>
+      <path d="M611,84 V213" class="call"/><text x="617" y="118" class="lbl">HTTPS</text>
+      <path d="M827,84 V213" class="call"/><text x="833" y="118" class="lbl">HTTPS · tokens</text>
 
       <!-- auth -->
       <rect x="80" y="316" width="48" height="14" class="pkg"/><rect x="80" y="330" width="845" height="56" class="pkg"/>
       <text x="86" y="326.5" class="tab">auth</text>
-      <text x="92" y="351" class="sm">Web UI login sessions · x3270 logons · REST credentials · UserStore (users) · Authoriser</text>
-      <text x="92" y="372" class="sm">REST: API key (Bearer) · Web UI, x3270: username + password · shared failed-login limit</text>
-      <path d="M195,292 V329" class="call"/><path d="M500,292 V329" class="call"/><path d="M810,292 V329" class="call"/>
+      <text x="92" y="351" class="sm">Web UI login sessions · x3270 logons · REST and EAT API keys · UserStore (users) · Authoriser</text>
+      <text x="92" y="372" class="sm">REST, EAT: API key (Bearer) · Web UI, x3270: username + password · shared failed-login limit</text>
+      <path d="M177,292 V329" class="call"/><path d="M394,292 V329" class="call"/><path d="M611,292 V329" class="call"/><path d="M827,292 V329" class="call"/>
 
       <!-- operations -->
       <rect x="80" y="406" width="128" height="14" class="pkg"/><rect x="80" y="420" width="845" height="80" class="pkg"/>
@@ -127,6 +139,7 @@
       <text x="617" y="573" class="sm">session footers:</text>
       <text x="617" y="588" class="sm">hash · signature</text>
       <text x="617" y="603" class="sm">kid · alg</text>
+      <text x="617" y="618" class="sm">+ EAT token key</text>
 
       <rect x="760" y="526" width="62" height="14" class="pkg"/><rect x="760" y="540" width="165" height="86" class="pkg"/>
       <text x="766" y="536.5" class="tab">logging</text>

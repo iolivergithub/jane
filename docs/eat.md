@@ -136,3 +136,12 @@ Channel `EAT`, against the session:
 | `token/SIGNFAILED` | the token could not be signed |
 
 Jane does not store tokens; the log is the record of what was issued.
+
+## Limitations and open questions
+
+- **No trust decisions.** `ear.status` is always `none`. A `decision:` section for attestation profiles, with interchangeable decision engines, has been discussed and is deferred.
+- **Evidence freshness.** The `nonce` only shows that the token is fresh, not the evidence (see above). Whether a relying party's nonce should be given when the session is opened and used in the attestation itself is open.
+- **One token key at a time.** The JWKS publishes only the current key, and `/ear/verify` only accepts it. After the key is changed, or after a restart with an ephemeral key, tokens issued earlier can no longer be checked. Publishing previous public keys is a possible addition.
+- **`cnf` for RSA AKs only**, as for the tpm2 rules.
+- **API keys are shared with the REST API.** A separate set of keys for relying parties may come later.
+- **`/.well-known/jwks.json` is a common convention, not a registered well-known name** (RFC 8615). Standard discovery (`/.well-known/openid-configuration` with a `jwks_uri`) could be added if a relying party needs it.
