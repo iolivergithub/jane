@@ -1,5 +1,7 @@
 # The EAT service: attestation result tokens
 
+*Since 1.7.3.*
+
 The EAT service issues **signed, time-limited tokens** saying what Jane found in a closed attestation session. A relying party that receives such a token can check it on its own, with Jane's published public key, instead of asking Jane again. In IETF RATS terms (RFC 9334) this is the **passport model**.
 
 The tokens are **EAT Attestation Results (EAR)**, `draft-ietf-rats-ear-04`, as a JWT (JWS compact serialisation). The design is in the project document *designs/eat-service.md*.
@@ -88,7 +90,7 @@ The JOSE header is `{"alg": "ML-DSA-65", "kid": "sha256:…", "typ": "eat+jwt"}`
   "exp": 1765133700,
   "jti": "1b9d6bcd-…",
   "eat_nonce": "q9V3d1zR8kUeX2pLr0aYfA",
-  "ear.verifier-id": { "developer": "https://github.com/iolivergithub/jane", "build": "janeserver 1.7.2 build …" },
+  "ear.verifier-id": { "developer": "https://github.com/iolivergithub/jane", "build": "janeserver 1.7.3 build …" },
   "jane.session": {
     "sid": "5c0e9f4a-…",
     "opened": "2026-12-07T18:39:12.123Z",
