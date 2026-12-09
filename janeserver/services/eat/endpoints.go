@@ -106,6 +106,7 @@ func postSessionToken(c echo.Context) error {
 	case errors.Is(err, operations.ErrorItemNotFound):
 		return echo.NewHTTPError(http.StatusNotFound, fmt.Sprintf("session %v not found", sid))
 	case errors.Is(err, errSessionOpen):
+		refused(c, sid, reasonOpen)
 		return echo.NewHTTPError(http.StatusConflict, fmt.Sprintf("session %v is still open; tokens are issued for closed sessions only", sid))
 	case err != nil:
 		logging.MakeLogEntry("EAT", "token/FAILED", sid, "session", err.Error())
@@ -117,8 +118,10 @@ func postSessionToken(c echo.Context) error {
 	evidence := g.evidenceTime()
 	life, err := lifetime(now, evidence, time.Duration(ttl)*time.Second, maxSessionAge())
 	if err != nil {
-		return echo.NewHTTPError(http.StatusConflict, fmt.Sprintf("session %v: its evidence is from %v, %v ago, older than eat: maxsessionage: (%v)",
-			sid, evidence.UTC().Format(time.RFC3339), now.Sub(evidence).Truncate(time.Second), maxSessionAge()))
+		detail := fmt.Sprintf("evidence from %v, %v ago, older than eat: maxsessionage: (%v)",
+			evidence.UTC().Format(time.RFC3339), now.Sub(evidence).Truncate(time.Second), maxSessionAge())
+		refused(c, sid, reasonOld+" ("+detail+")")
+		return echo.NewHTTPError(http.StatusConflict, fmt.Sprintf("session %v: its %v", sid, detail))
 	}
 	t := assemble(g, req.Nonce, now, life, utilities.MakeID(), configuration.ConfigData.System.Name)
 
@@ -140,6 +143,20 @@ func postSessionToken(c echo.Context) error {
 	logging.MakeLogEntry("EAT", "token/ISSUED", sid, "session", msg)
 
 	return c.Blob(http.StatusOK, "application/eat+jwt", []byte(token))
+}
+
+// The reasons a token request is refused with 409, at the start of a token/REFUSED message's
+// reason; the summary page counts them by these.
+const (
+	reasonOpen = "session still open"
+	reasonOld  = "evidence too old"
+)
+
+// refused logs a token request refused with 409 (token/REFUSED, against the session).
+// Message: token refused to "<user>" from <address>: <reason>
+func refused(c echo.Context, sid, reason string) {
+	msg := fmt.Sprintf("token refused to %q from %v: %v", auth.CurrentUser(c), c.RealIP(), reason)
+	logging.MakeLogEntry("EAT", "token/REFUSED", sid, "session", msg)
 }
 
 // A check made by /ear/verify.

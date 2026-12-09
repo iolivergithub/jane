@@ -44,6 +44,7 @@ eat:
 | `POST` | `/ear/verify` | check a token |
 | `GET` | `/.well-known/jwks.json` | the token key's public part, as a JWK Set; never needs a key |
 | `GET` | `/ear/jwks` | redirects (302) to `/.well-known/jwks.json`; never needs a key |
+| `GET` | `/ear/summary` | a web page summarising the service's activity (see [Summary page](#summary-page)) |
 | `GET` | `/` | the service's name, EAR profile, key ID and algorithm |
 
 ### Issuing a token
@@ -146,11 +147,30 @@ Channel `EAT`, against the session:
 | Operation | When |
 |---|---|
 | `token/ISSUED` | a token was issued: its `jti`, the user and address, counts of elements, results and sessions, expiry, and the token's SHA-256 |
+| `token/REFUSED` | a token request was refused with 409: the user and address, and the reason, `session still open` or `evidence too old (…)` |
 | `token/VERIFY` | a token was checked: its `jti`, the user and address, `valid`, and the checks that did not pass |
 | `token/FAILED` | a session's claims or results could not be read |
 | `token/SIGNFAILED` | the token could not be signed |
 
-Jane does not store tokens; the log is the record of what was issued.
+Jane does not store tokens; the log is the record of what was issued. Requests refused with 404 or 400 are not logged.
+
+## Summary page
+
+`GET /ear/summary` returns a web page built from the last day of log entries: channel `EAT`, and the `AUTH` entries for EAT requests refused by authentication. It shows:
+
+- **Activity** over the last 5 minutes, hour and day: tokens issued; tokens refused (session still open, evidence too old); tokens checked and how many were not valid; errors (could not read or sign); requests refused by authentication (a lower bound, as failed API keys are logged at most once an hour per address); and when the last token was issued.
+- **Requestors** of the last day: user and address, with their tokens issued, refused and checked, and when last seen (the ten most active). The user is "(none)" while `auth: eat:` is off.
+- **Sessions** tokens were asked for in the last day (the ten most asked for).
+- **Recent events**: the last 25.
+- **Configuration**: the token key, lifetimes, session age limit, and whether an API key is required.
+
+It is a snapshot: reload it to update (the Web UI's Live page shows the log as it happens). The page needs no scripts or outside files.
+
+With `auth: eat: true` the page needs an API key like any other EAT request, which a browser does not send by itself, e.g.:
+
+```
+curl -s -H "Authorization: Bearer $JANE_KEY" https://jane.example:8550/ear/summary > summary.html
+```
 
 ## Limitations and open questions
 
