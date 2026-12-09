@@ -1,0 +1,125 @@
+{{define "title"}}EAT log · {{end}}{{define "content"}}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+   <h3 class="mb-0 me-auto">EAT service log</h3>
+   <a class="btn btn-sm btn-outline-secondary" href="/log/eat"><i class="fa fa-refresh me-1"></i> Reload</a>
+</div>
+<p class="text-body-secondary small mb-3">
+   Attestation result tokens issued, refused and checked by the EAT service, from the last day of log entries
+   (channel EAT, and authentication failures of EAT requests): {{ .Entries }} entries read.
+   A snapshot: reload to update; the <a href="/live">Live</a> page shows the log as it happens.
+   {{ if not .Configured }}<span class="badge bg-secondary">EAT service not configured</span> (no <code>eat: port:</code> in config.yaml).{{ end }}
+</p>
+
+{{ if .Error }}<div class="alert alert-danger py-2">{{ .Error }}</div>{{ end }}
+
+<div class="card mb-3">
+   <div class="card-header"><i class="fa fa-bar-chart me-1"></i> Activity</div>
+   <div class="card-body p-0">
+      <table class="table table-sm mb-0">
+         <thead><tr><th class="ps-3"></th>{{ range .Windows }}<th class="text-end pe-3">last {{ .Name }}</th>{{ end }}</tr></thead>
+         <tbody>
+            <tr><td class="ps-3">Tokens issued</td>{{ range .Windows }}<td class="text-end pe-3"><b>{{ .Issued }}</b></td>{{ end }}</tr>
+            <tr><td class="ps-3">Tokens refused</td>{{ range .Windows }}<td class="text-end pe-3">{{ if .Refused }}<span class="badge bg-danger">{{ .Refused }}</span>{{ else }}0{{ end }}</td>{{ end }}</tr>
+            <tr class="small text-body-secondary"><td class="ps-4">session still open</td>{{ range .Windows }}<td class="text-end pe-3">{{ .RefusedOpen }}</td>{{ end }}</tr>
+            <tr class="small text-body-secondary"><td class="ps-4">evidence too old</td>{{ range .Windows }}<td class="text-end pe-3">{{ .RefusedOld }}</td>{{ end }}</tr>
+            <tr><td class="ps-3">Tokens checked <span class="small text-body-secondary">(/ear/verify)</span></td>{{ range .Windows }}<td class="text-end pe-3">{{ .Verified }}</td>{{ end }}</tr>
+            <tr class="small text-body-secondary"><td class="ps-4">not valid</td>{{ range .Windows }}<td class="text-end pe-3">{{ if .VerifiedInvalid }}<span class="badge bg-danger">{{ .VerifiedInvalid }}</span>{{ else }}0{{ end }}</td>{{ end }}</tr>
+            <tr><td class="ps-3">Errors <span class="small text-body-secondary">(could not read or sign)</span></td>{{ range .Windows }}<td class="text-end pe-3">{{ if .Failed }}<span class="badge bg-danger">{{ .Failed }}</span>{{ else }}0{{ end }}</td>{{ end }}</tr>
+            <tr><td class="ps-3">Refused by authentication<sup>*</sup></td>{{ range .Windows }}<td class="text-end pe-3">{{ if .AuthFailed }}<span class="badge bg-warning text-dark">{{ .AuthFailed }}</span>{{ else }}0{{ end }}</td>{{ end }}</tr>
+         </tbody>
+      </table>
+   </div>
+   <div class="card-footer small text-body-secondary">
+      Last token issued: {{ if .LastIssued }}<b>{{ epochToUTCdetailed .LastIssued }}</b>{{ else }}none in the last day{{ end }}.
+      * Failed API keys are logged at most once an hour per address, so this is a lower bound.
+   </div>
+</div>
+
+<div class="row g-3 mb-3">
+   <div class="col-lg-7">
+      <div class="card h-100">
+         <div class="card-header"><i class="fa fa-users me-1"></i> Requestors, last day</div>
+         <div class="card-body p-0">
+            {{ if .Requestors }}
+            <table class="table table-sm table-hover mb-0">
+               <thead><tr><th class="ps-3">User</th><th>Address</th><th class="text-end">Issued</th><th class="text-end">Refused</th><th class="text-end">Checked</th><th class="pe-3">Last seen (UTC)</th></tr></thead>
+               <tbody>
+               {{ range .Requestors }}
+                  <tr><td class="ps-3">{{ if .User }}{{ .User }}{{ else }}<span class="text-body-secondary">(none)</span>{{ end }}</td>
+                      <td class="font-monospace small">{{ .Address }}</td>
+                      <td class="text-end">{{ .Issued }}</td>
+                      <td class="text-end">{{ if .Refused }}<span class="badge bg-danger">{{ .Refused }}</span>{{ else }}0{{ end }}</td>
+                      <td class="text-end">{{ .Verified }}</td>
+                      <td class="pe-3 small font-monospace text-nowrap">{{ epochToUTCdetailed .Last }}</td></tr>
+               {{ end }}
+               </tbody>
+            </table>
+            {{ else }}<p class="text-body-secondary m-3">No token requests in the last day.</p>{{ end }}
+         </div>
+         <div class="card-footer small text-body-secondary">The ten most active. The user is "(none)" while <code>auth: eat:</code> is off.</div>
+      </div>
+   </div>
+   <div class="col-lg-5">
+      <div class="card h-100">
+         <div class="card-header"><i class="fa fa-list me-1"></i> Sessions with token requests, last day</div>
+         <div class="card-body p-0">
+            {{ if .Sessions }}
+            <table class="table table-sm table-hover mb-0">
+               <thead><tr><th class="ps-3">Session</th><th class="text-end">Issued</th><th class="text-end">Refused</th><th class="pe-3">Last (UTC)</th></tr></thead>
+               <tbody>
+               {{ range .Sessions }}
+                  <tr><td class="ps-3 font-monospace small"><a href="/session/{{ .SID }}" title="{{ .SID }}">{{ printf "%.8s" .SID }}…</a></td>
+                      <td class="text-end">{{ .Issued }}</td>
+                      <td class="text-end">{{ if .Refused }}<span class="badge bg-danger">{{ .Refused }}</span>{{ else }}0{{ end }}</td>
+                      <td class="pe-3 small font-monospace text-nowrap">{{ epochToUTCdetailed .Last }}</td></tr>
+               {{ end }}
+               </tbody>
+            </table>
+            {{ else }}<p class="text-body-secondary m-3">None.</p>{{ end }}
+         </div>
+         <div class="card-footer small text-body-secondary">The ten most asked for.</div>
+      </div>
+   </div>
+</div>
+
+<div class="card mb-3">
+   <div class="card-header"><i class="fa fa-clock-o me-1"></i> Recent events</div>
+   <div class="card-body p-0">
+      {{ if .Recent }}
+      <div class="table-responsive">
+      <table class="table table-sm table-hover j-list mb-0">
+         <thead><tr><th class="ps-3">Time (UTC)</th><th>Event</th><th>User</th><th>Address</th><th>Session</th><th class="pe-3">Detail</th></tr></thead>
+         <tbody>
+         {{ range .Recent }}
+            <tr{{ if .Bad }} class="j-err"{{ end }}>
+               <td class="ps-3 text-nowrap small font-monospace">{{ epochToUTCdetailed .Time }}</td>
+               <td class="text-nowrap small font-monospace">{{ .Operation }}</td>
+               <td>{{ if .User }}{{ .User }}{{ else }}<span class="text-body-secondary">(none)</span>{{ end }}</td>
+               <td class="font-monospace small">{{ .Address }}</td>
+               <td class="small">{{ if .Session }}<a href="/session/{{ .Session }}" title="{{ .Session }}">session</a>{{ end }}</td>
+               <td class="pe-3 small j-wrap">{{ .Detail }}</td>
+            </tr>
+         {{ end }}
+         </tbody>
+      </table>
+      </div>
+      {{ else }}<p class="text-body-secondary m-3">None in the last day.</p>{{ end }}
+   </div>
+   <div class="card-footer small text-body-secondary">The last 25. All entries: <a href="/log/since?duration=1d">Log (last day)</a>.</div>
+</div>
+
+<div class="card">
+   <div class="card-header"><i class="fa fa-cog me-1"></i> EAT configuration <span class="small text-body-secondary">(config.yaml)</span></div>
+   <div class="card-body p-0">
+      <table class="table table-sm mb-0">
+         <tbody>
+            <tr><td class="ps-3">Port</td><td>{{ if .Configured }}<b>{{ .Port }}</b> {{ if .UseHTTP }}<span class="badge bg-danger">http</span>{{ else }}<span class="badge bg-success">https</span>{{ end }}{{ else }}<span class="badge bg-secondary">not configured</span>{{ end }}</td></tr>
+            <tr><td class="ps-3">Token signing key</td><td>{{ if .SigningKey }}<code>{{ .SigningKey }}</code>{{ else }}<span class="badge bg-warning text-dark">ephemeral</span> <span class="small text-body-secondary">a new ML-DSA-65 key at each start</span>{{ end }}</td></tr>
+            <tr><td class="ps-3">Token lifetime</td><td>default {{ if .DefaultTTL }}{{ .DefaultTTL }}s{{ else }}900s{{ end }}, maximum {{ if .MaxTTL }}{{ .MaxTTL }}s{{ else }}3600s{{ end }}</td></tr>
+            <tr><td class="ps-3">Session age limit</td><td>{{ if eq .MaxSessionAge "default" }}1h0m0s <span class="small text-body-secondary">(default)</span>{{ else }}{{ .MaxSessionAge }}{{ end }}</td></tr>
+            <tr><td class="ps-3">API key required</td><td>{{ if .AuthEAT }}<span class="badge bg-success">yes</span>{{ else }}<span class="badge bg-warning text-dark">no</span> <span class="small text-body-secondary">auth: eat: false</span>{{ end }}</td></tr>
+         </tbody>
+      </table>
+   </div>
+</div>
+{{end}}

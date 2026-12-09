@@ -146,7 +146,7 @@ func postSessionToken(c echo.Context) error {
 }
 
 // The reasons a token request is refused with 409, at the start of a token/REFUSED message's
-// reason; the summary page counts them by these.
+// reason; the Web UI's EAT log page (/log/eat) counts them by these.
 const (
 	reasonOpen = "session still open"
 	reasonOld  = "evidence too old"

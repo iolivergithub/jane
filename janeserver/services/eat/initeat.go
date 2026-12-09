@@ -193,5 +193,4 @@ func setupEATEndpoints(router *echo.Echo) {
 	router.POST(PREFIX+"/ear/verify", postVerify)
 	router.GET(PREFIX+"/.well-known/jwks.json", getJWKS)
 	router.GET(PREFIX+"/ear/jwks", redirectJWKS)
-	router.GET(PREFIX+"/ear/summary", getSummary)
 }
