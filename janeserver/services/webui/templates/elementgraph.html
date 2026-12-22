@@ -1,0 +1,330 @@
+{{define "title"}}Elements graph · {{end}}{{define "content"}}
+<style>
+   .graph { --hosted: var(--bs-body-color); --runs: var(--bs-link-color); }
+   .graph-bar { position: sticky; top: 0; z-index: 10; }   /* stays in reach on tall graphs, below the menus */
+   .graph-group { overflow-x: auto; max-width: 100%; }
+   .graph-area { position: relative; }
+   .graph-area svg { position: absolute; left: 0; top: 0; overflow: visible; }
+   .graph-node {
+      position: absolute; padding: 0 11px; text-align: left; line-height: 1.35;
+      color: var(--bs-body-color); background: var(--bs-body-bg);
+      border: 1px solid var(--bs-secondary); border-radius: var(--bs-border-radius);
+   }
+   .graph-node:hover, .graph-node:focus-visible { border-color: var(--bs-primary); }
+   .graph-node:focus-visible { outline: 3px solid rgba(var(--bs-primary-rgb), .5); }
+   .graph-node[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--bs-primary); border-color: var(--bs-primary); }
+   .graph-node.missing { border-style: dashed; }
+   .graph-node span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+   .graph-node .type { font-size: .78rem; color: var(--bs-secondary-color); }
+   .graph-edge path { stroke: var(--hosted); stroke-width: 1.8; fill: none; }
+   .graph-edge path.head { fill: var(--hosted); stroke: none; }
+   .graph-edge.runs-on path { stroke: var(--runs); stroke-dasharray: 6 4; }
+   .graph-edge.runs-on path.head { fill: var(--runs); stroke: none; }
+   .graph-edge text { font-size: 12px; fill: var(--bs-secondary-color); stroke: var(--bs-body-bg); stroke-width: 4px; paint-order: stroke; }
+   .graph-edge.traced path:not(.head) { stroke-width: 2.6; }
+   .graph .dim { opacity: .25; }
+</style>
+
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+   <h3 class="mb-0 me-auto">Elements <span class="badge bg-secondary fs-6 align-middle">{{ .Shown }} of {{ .Total }}</span></h3>
+   <div class="btn-group btn-group-sm" role="group" aria-label="View">
+      <a href="/elements" class="btn btn-outline-primary">Cards</a>
+      <a href="/elements/graph" class="btn btn-primary" aria-current="page">Graph</a>
+   </div>
+   <input id="graphFilter" type="search" class="form-control form-control-sm" style="max-width: 18rem"
+          placeholder="Filter by name, type, host, tag…" aria-label="Filter elements">
+   <a href="/new/element" class="btn btn-sm btn-primary"><i class="fa fa-plus me-1"></i>New element</a>
+</div>
+
+{{ if .Nodes }}
+<div class="graph">
+   <div class="graph-bar bg-body-tertiary border rounded px-3 py-2 mb-3 small" aria-live="polite">
+      <div id="graphLegend" class="d-flex flex-wrap align-items-center column-gap-4 row-gap-1">
+         <span><svg class="graph-edge hosted-on me-2" width="44" height="12" aria-hidden="true"><path d="M0 6H36"></path><path class="head" d="M34 1L44 6L34 11Z"></path></svg>hosted-on</span>
+         <span><svg class="graph-edge runs-on me-2" width="44" height="12" aria-hidden="true"><path d="M0 6H36"></path><path class="head" d="M34 1L44 6L34 11Z"></path></svg>runs-on</span>
+         <span class="text-body-secondary">Select an element to trace what it depends on and what depends on it.</span>
+      </div>
+      <div id="graphSelection" class="d-none d-flex flex-wrap align-items-center column-gap-4 row-gap-1">
+         <strong id="graphName" class="j-wrap"></strong>
+         <span id="graphRelations" class="d-flex flex-wrap column-gap-4"></span>
+         <span class="ms-auto d-flex gap-2">
+            <button id="graphClear" type="button" class="btn btn-sm btn-outline-secondary">Clear</button>
+            <a id="graphOpen" class="btn btn-sm btn-primary">Open element</a>
+         </span>
+      </div>
+   </div>
+   <div id="graphGroups" class="d-flex flex-wrap align-items-start gap-3"></div>
+   <div id="graphEmpty" class="d-none text-body-secondary">No matching elements</div>
+</div>
+{{ else }}
+<div class="alert alert-secondary">No element has a relationship to another. Relationships are added through the REST API (<span class="font-monospace">/element/&lt;itemid&gt;/relationships</span>).</div>
+{{ end }}
+
+{{ if .Unrelated }}
+<p class="small text-body-secondary mt-3">{{ .Unrelated }} element{{ if ne .Unrelated 1 }}s have{{ else }} has{{ end }} no relationships and {{ if ne .Unrelated 1 }}are{{ else }}is{{ end }} not shown here. <a href="/elements">See all elements as cards</a></p>
+{{ end }}
+
+{{ if .Nodes }}
+<script>
+(function () {
+   const nodes = {{ .Nodes }};
+   const edges = {{ .Edges }};   // from and to are indexes into nodes
+
+   // Sizes in px. LABEL is the straight run at an arrow's source, where its type is written.
+   const NODE_W = 176, NODE_H = 54, COL_GAP = 124, ROW_GAP = 16, LABEL = 64, PASS_H = 14;
+   const MAX_LISTED = 6;   // relationships named in the bar for the selected element
+
+   nodes.forEach(n => { n.out = []; n.in = []; });
+   edges.forEach(e => { nodes[e.from].out.push(e); nodes[e.to].in.push(e); });
+
+   // Sets of connected elements, largest first.
+   function groups() {
+      const seen = new Set(), found = [];
+      nodes.forEach((_, start) => {
+         if (seen.has(start)) return;
+         const members = [start];
+         seen.add(start);
+         for (let i = 0; i < members.length; i++) {
+            const n = nodes[members[i]];
+            n.out.map(e => e.to).concat(n.in.map(e => e.from)).forEach(o => {
+               if (!seen.has(o)) { seen.add(o); members.push(o); }
+            });
+         }
+         found.push(members);
+      });
+      return found.sort((a, b) => b.length - a.length);
+   }
+
+   // rank: the longest way along the arrows to an element that depends on
+   // nothing. An arrow that closes a cycle is ignored, so this always ends.
+   function ranks(members) {
+      const rank = new Map(), open = new Set();
+      function visit(n) {
+         if (rank.has(n)) return rank.get(n);
+         open.add(n);
+         let r = 0;
+         nodes[n].out.forEach(e => { if (!open.has(e.to)) r = Math.max(r, visit(e.to) + 1); });
+         open.delete(n);
+         rank.set(n, r);
+         return r;
+      }
+      members.slice().sort((a, b) => nodes[a].in.length - nodes[b].in.length).forEach(visit);
+      return rank;
+   }
+
+   // Places a group in columns, left to right along the arrows. An arrow that
+   // skips columns gets a "pass" in each: a thin item keeping its way clear.
+   function layout(members) {
+      const rank = ranks(members), last = Math.max(...rank.values());
+      const cols = Array.from({ length: last + 1 }, () => []);
+      const box = new Map();
+      members.forEach(n => {
+         const b = { col: last - rank.get(n), h: NODE_H, near: [], y: 0 };
+         box.set(n, b);
+         cols[b.col].push(b);
+      });
+
+      const routes = [];
+      members.forEach(n => nodes[n].out.forEach(e => {
+         const from = box.get(e.from), to = box.get(e.to), step = from.col < to.col ? 1 : -1;
+         const via = [from];
+         for (let c = from.col + step; c !== to.col; c += step) {
+            const pass = { col: c, h: PASS_H, near: [], y: 0 };
+            cols[c].push(pass);
+            via.push(pass);
+         }
+         via.push(to);
+         for (let i = 1; i < via.length; i++) { via[i - 1].near.push(via[i]); via[i].near.push(via[i - 1]); }
+         routes.push({ edge: e, from: from, to: to, step: step, via: via });
+      }));
+
+      const mid = b => b.y + b.h / 2;
+      const mean = (bs, or) => bs.length ? bs.reduce((s, b) => s + mid(b), 0) / bs.length : or;
+
+      // Put a column's items beside their neighbours in the column just placed, without overlaps.
+      function place(col, beside) {
+         const want = new Map(cols[col].map(b => [b, mean(b.near.filter(o => o.col === beside), mid(b)) - b.h / 2]));
+         cols[col].sort((a, b) => want.get(a) + a.h / 2 - want.get(b) - b.h / 2);
+         let next = -Infinity, drift = 0;
+         cols[col].forEach(b => { b.y = Math.max(want.get(b), next); next = b.y + b.h + ROW_GAP; drift += b.y - want.get(b); });
+         cols[col].forEach(b => { b.y -= drift / cols[col].length; });
+      }
+
+      // Start from the fullest column and work outwards; then reorder that
+      // column by its neighbours and repeat, which untangles most crossings.
+      const full = cols.reduce((best, c, i) => c.length > cols[best].length ? i : best, 0);
+      for (let round = 0; round < 4; round++) {
+         if (round) {
+            const at = new Map(cols[full].map(b => [b, mean(b.near, mid(b))]));
+            cols[full].sort((a, b) => at.get(a) - at.get(b));
+         }
+         let y = 0;
+         cols[full].forEach(b => { b.y = y; y += b.h + ROW_GAP; });
+         for (let c = full - 1; c >= 0; c--) place(c, c + 1);
+         for (let c = full + 1; c <= last; c++) place(c, c - 1);
+      }
+      const all = cols.flat(), top = all.reduce((m, b) => Math.min(m, b.y), Infinity);
+      all.forEach(b => { b.y = Math.round(b.y - top); b.x = b.col * (NODE_W + COL_GAP); });
+
+      // Where arrows meet a node's side: each leaving arrow has its own point,
+      // arriving ones share one. Arrows against the flow go below the others.
+      const sides = new Map();
+      function port(b, side, key, back, y) {
+         if (!sides.has(b)) sides.set(b, { left: new Map(), right: new Map() });
+         const ports = sides.get(b)[side];
+         if (!ports.has(key)) ports.set(key, { back: back, ys: [] });
+         ports.get(key).ys.push(y);
+      }
+      routes.forEach(r => {
+         const back = r.step < 0, v = r.via;
+         port(r.from, back ? 'left' : 'right', r, back, mid(v[1]));
+         port(r.to, back ? 'right' : 'left', 'in', back, mid(v[v.length - 2]));
+      });
+      sides.forEach((s, b) => [s.left, s.right].forEach(ports => {
+         const avg = p => p.ys.reduce((x, y) => x + y, 0) / p.ys.length;
+         const list = Array.from(ports.values()).sort((p, q) => p.back - q.back || avg(p) - avg(q));
+         const gap = list.length > 1 ? Math.min(22, (NODE_H - 10) / (list.length - 1)) : 0;
+         list.forEach((p, i) => { p.y = mid(b) + (i - (list.length - 1) / 2) * gap; });
+      }));
+
+      const lines = routes.map(r => {
+         const s = r.step, back = s < 0;
+         const x1 = r.from.x + (back ? 0 : NODE_W), y1 = sides.get(r.from)[back ? 'left' : 'right'].get(r).y;
+         const x2 = r.to.x + (back ? NODE_W : 0), y2 = sides.get(r.to)[back ? 'right' : 'left'].get('in').y;
+         let x = x1 + s * LABEL, y = y1, d = 'M' + x1 + ' ' + y1 + 'H' + x;
+         const curve = (tx, ty) => {
+            const m = (tx - x) * 0.6;
+            d += 'C' + (x + m) + ' ' + y + ' ' + (tx - m) + ' ' + ty + ' ' + tx + ' ' + ty;
+            x = tx; y = ty;
+         };
+         r.via.slice(1, -1).forEach(p => {
+            curve(p.x + (back ? NODE_W : 0), mid(p));
+            x = p.x + (back ? 0 : NODE_W);
+            d += 'H' + x;
+         });
+         curve(x2 - s * 9, y2);
+         return {
+            edge: r.edge, d: d,
+            head: 'M' + (x2 - s * 11) + ' ' + (y2 - 5.5) + 'L' + (x2 - s) + ' ' + y2 + 'L' + (x2 - s * 11) + ' ' + (y2 + 5.5) + 'Z',
+            lx: x1 + s * 8, ly: y1 - 5, anchor: back ? 'end' : 'start'
+         };
+      });
+      return {
+         members: members, box: box, lines: lines,
+         w: last * (NODE_W + COL_GAP) + NODE_W,
+         h: all.reduce((m, b) => Math.max(m, b.y + b.h), 0)
+      };
+   }
+
+   function svg(name, attrs, text) {
+      const el = document.createElementNS('http://www.w3.org/2000/svg', name);
+      Object.keys(attrs).forEach(k => el.setAttribute(k, attrs[k]));
+      if (text) el.textContent = text;
+      return el;
+   }
+
+   const shown = n => n.missing ? n.name + ' ' + n.id.slice(0, 8) : n.name;
+   const container = document.getElementById('graphGroups');
+
+   const drawn = groups().map(layout).map(g => {
+      const section = document.createElement('section');
+      section.className = 'graph-group border rounded p-3';
+      section.setAttribute('aria-label', 'Related elements');
+      const area = document.createElement('div');
+      area.className = 'graph-area';
+      area.style.width = g.w + 'px';
+      area.style.height = g.h + 'px';
+
+      const lines = svg('svg', { width: g.w, height: g.h, 'aria-hidden': 'true' });
+      g.lines.forEach(l => {
+         const el = svg('g', { 'class': 'graph-edge ' + l.edge.type });
+         el.append(svg('path', { d: l.d }), svg('path', { 'class': 'head', d: l.head }),
+            svg('text', { x: l.lx, y: l.ly, 'text-anchor': l.anchor }, l.edge.type));
+         l.edge.el = el;
+         lines.appendChild(el);
+      });
+      area.appendChild(lines);
+
+      // In reading order: by column, then downwards
+      g.members.sort((a, b) => g.box.get(a).x - g.box.get(b).x || g.box.get(a).y - g.box.get(b).y).forEach(i => {
+         const n = nodes[i], b = g.box.get(i), el = document.createElement('button');
+         el.type = 'button';
+         el.className = 'graph-node' + (n.missing ? ' missing' : '');
+         el.title = n.name + '\n' + n.id;
+         el.style.cssText = 'left:' + b.x + 'px;top:' + b.y + 'px;width:' + NODE_W + 'px;height:' + NODE_H + 'px';
+         const name = document.createElement('span'), type = document.createElement('span');
+         name.className = 'fw-semibold';
+         name.textContent = n.name;
+         type.className = 'type';
+         type.textContent = n.missing ? n.id : n.type;
+         el.append(name, type);
+         el.addEventListener('click', () => { selected = selected === i ? null : i; show(); });
+         n.el = el;
+         area.appendChild(el);
+      });
+      section.appendChild(area);
+      container.appendChild(section);
+      return { el: section, members: g.members };
+   });
+
+   // The selected element, everything it depends on and everything that depends on it.
+   function trace(start) {
+      const keep = new Set([start]), traced = new Set();
+      [n => n.out.map(e => [e, e.to]), n => n.in.map(e => [e, e.from])].forEach(next => {
+         const todo = [start], seen = new Set(todo);
+         while (todo.length) {
+            next(nodes[todo.pop()]).forEach(([e, o]) => {
+               traced.add(e);
+               if (!seen.has(o)) { seen.add(o); keep.add(o); todo.push(o); }
+            });
+         }
+      });
+      return { nodes: keep, edges: traced };
+   }
+
+   const filter = document.getElementById('graphFilter');
+   const byId = id => document.getElementById(id);
+   let selected = null;
+
+   function show() {
+      const q = filter.value.trim().toLowerCase();
+      const hit = nodes.map(n => !q || n.search.includes(q));
+      const t = selected === null ? null : trace(selected);
+
+      nodes.forEach((n, i) => {
+         n.el.classList.toggle('dim', t ? !t.nodes.has(i) : !hit[i]);
+         n.el.setAttribute('aria-pressed', String(i === selected));
+      });
+      edges.forEach(e => {
+         e.el.classList.toggle('dim', t ? !t.edges.has(e) : !(hit[e.from] || hit[e.to]));
+         e.el.classList.toggle('traced', t !== null && t.edges.has(e));
+      });
+      let any = false;
+      drawn.forEach(g => {
+         const match = g.members.some(i => hit[i]);
+         any = any || match;
+         g.el.classList.toggle('d-none', !match);
+      });
+      byId('graphEmpty').classList.toggle('d-none', any);
+
+      byId('graphLegend').classList.toggle('d-none', t !== null);
+      byId('graphSelection').classList.toggle('d-none', t === null);
+      if (t === null) return;
+      const n = nodes[selected], rels = n.out.concat(n.in);
+      byId('graphName').textContent = shown(n);
+      const list = byId('graphRelations');
+      list.textContent = '';
+      const add = text => { const s = document.createElement('span'); s.textContent = text; list.appendChild(s); };
+      rels.slice(0, MAX_LISTED).forEach(e => add(shown(nodes[e.from]) + ' ' + e.type + ' → ' + shown(nodes[e.to])));
+      if (rels.length > MAX_LISTED) add('and ' + (rels.length - MAX_LISTED) + ' more');
+      byId('graphOpen').href = '/element/' + encodeURIComponent(n.id);
+      byId('graphOpen').classList.toggle('d-none', n.missing);
+   }
+
+   filter.addEventListener('input', () => { selected = null; show(); });
+   byId('graphClear').addEventListener('click', () => { const n = nodes[selected]; selected = null; show(); n.el.focus(); });
+   show();
+})();
+</script>
+{{ end }}
+{{end}}

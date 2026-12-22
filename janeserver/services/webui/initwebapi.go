@@ -176,6 +176,7 @@ func setupHomeEndpoints(router *echo.Echo) {
 
 func setUpDisplayEndpoints(router *echo.Echo) {
 	router.GET(PREFIX+"/elements", showElements)
+	router.GET(PREFIX+"/elements/graph", showElementGraph)
 	router.GET(PREFIX+"/element/:itemid", showElement)
 	router.GET(PREFIX+"/element/:itemid/profile/:name", showProfile)
 	router.POST(PREFIX+"/element/:itemid/profile/:name", processProfile)
