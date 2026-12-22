@@ -5,7 +5,7 @@ commits are grouped into a single entry. Versions before 1.0 are assigned
 retrospectively.
 
 ## [Unreleased]
-- **Elements graph.** The Web UI's elements page has a **Cards | Graph** switch; the graph (`/elements/graph`) shows the elements with relationships and an arrow for each relationship, traces what an element depends on and what depends on it, and adds and removes relationships. Changes are logged with the user's name. See `docs/elements.md`.
+- **Elements graph.** The Web UI's elements page has a **Cards | Graph** switch; the graph (`/elements/graph`) shows the elements with relationships and an arrow for each relationship, with each element's type and latest results, traces what an element depends on and what depends on it, and adds and removes relationships. Changes are logged with the user's name. See `docs/elements.md`.
 - **Any relationship type.** A relationship's type is no longer limited to `hosted-on` and `runs-on`: any name of letters, digits, `_` and `-` (at most 64 characters), in the Web UI, REST and a profile's `follow:`.
 
 ## [1.7.4] – 2026-12-09

@@ -67,7 +67,7 @@ Additions and removals are logged. The Web UI shows the type on the element's ca
 
 ### The elements graph
 
-**Elements → Graph** (`/elements/graph`) draws the elements that have relationships, with an arrow from the element holding each relationship to its target, named with its type.
+**Elements → Graph** (`/elements/graph`) draws the elements that have relationships, with an arrow from the element holding each relationship to its target, named with its type. Each box shows the element's name, its `elementtype` and, as on its card, the results of its latest attestation session.
 
 - **Select an element** to trace what it depends on and what depends on it.
 - **Add a relationship:** select the source, press **Add relationship** and select the target (or Ctrl- or Shift-click it), then give the type; **Swap** turns the arrow round. Tick **Show elements without relationships** to reach elements not yet in the graph.

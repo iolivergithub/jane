@@ -22,11 +22,44 @@ import (
 // graphNode is one element; Missing if it is the target of a relationship but
 // no longer exists.
 type graphNode struct {
+	ID      string        `json:"id"`
+	Name    string        `json:"name"`
+	Type    string        `json:"type"`
+	Search  string        `json:"search"`
+	Missing bool          `json:"missing"`
+	Session *graphSession `json:"session"` // the latest attestation session, nil if none
+}
+
+// graphSession is an element's results in one session, as on its card.
+type graphSession struct {
+	ID      string        `json:"id"`
+	Label   string        `json:"label"` // "MM-DD HH:MM", UTC
+	Time    string        `json:"time"`
+	Results []graphResult `json:"results"`
+}
+
+type graphResult struct {
 	ID      string `json:"id"`
-	Name    string `json:"name"`
-	Type    string `json:"type"`
-	Search  string `json:"search"`
-	Missing bool   `json:"missing"`
+	Outcome string `json:"outcome"` // pass, fail or other
+	Title   string `json:"title"`
+}
+
+// graphLatest makes the latest session of an element's results (newest first).
+func graphLatest(rs []structures.Result) *graphSession {
+	latest := latestSessions(rs, 1)
+	if len(latest) == 0 {
+		return nil
+	}
+	s := latest[0]
+	g := &graphSession{ID: s.SessionID, Label: shortLabel(s.VerifiedAt), Time: EpochToUTCsimple(s.VerifiedAt)}
+	for _, r := range s.Results {
+		title := r.RuleName
+		if r.Message != "" {
+			title += ": " + r.Message
+		}
+		g.Results = append(g.Results, graphResult{ID: r.ItemID, Outcome: resultOutcome(r.Result), Title: title})
+	}
+	return g
 }
 
 // graphEdge is one relationship. From and To are indexes into Nodes, From
@@ -49,15 +82,16 @@ type elementGraph struct {
 func (g elementGraph) Unrelated() int { return g.Total - g.Related }
 
 // buildElementGraph makes a node of every element, in the order given,
-// followed by the missing ones.
-func buildElementGraph(es []structures.Element) elementGraph {
+// followed by the missing ones. results looks up an element's results, newest
+// first.
+func buildElementGraph(es []structures.Element, results func(itemid string) []structures.Result) elementGraph {
 	g := elementGraph{Nodes: []graphNode{}, Edges: []graphEdge{}, Total: len(es)}
 
 	index := map[string]int{}
 	for i, e := range es {
 		index[e.ItemID] = i
 		search := append([]string{e.Name, e.ElementType, e.Host.Hostname}, e.Tags...)
-		g.Nodes = append(g.Nodes, graphNode{ID: e.ItemID, Name: e.Name, Type: e.ElementType, Search: strings.ToLower(strings.Join(search, " "))})
+		g.Nodes = append(g.Nodes, graphNode{ID: e.ItemID, Name: e.Name, Type: e.ElementType, Search: strings.ToLower(strings.Join(search, " ")), Session: graphLatest(results(e.ItemID))})
 	}
 
 	related := map[int]bool{}
@@ -88,7 +122,10 @@ func buildElementGraph(es []structures.Element) elementGraph {
 
 func showElementGraph(c echo.Context) error {
 	es, _ := operations.GetElementsAll()
-	return c.Render(http.StatusOK, "elementgraph.html", buildElementGraph(es))
+	return c.Render(http.StatusOK, "elementgraph.html", buildElementGraph(es, func(itemid string) []structures.Result {
+		rs, _ := operations.GetResultsByElementID(itemid, cardResultsFetched)
+		return rs
+	}))
 }
 
 // processAddRelationship and processRemoveRelationship change one relationship

@@ -17,6 +17,36 @@ func relatedElement(id, name string, rels ...string) structures.Element {
 	return e
 }
 
+func noResults(string) []structures.Result { return nil }
+
+// A node has the results of the element's latest session only, by rule name.
+func TestElementGraphLatestSession(t *testing.T) {
+	result := func(id, session, rule, message string, v structures.ResultValue) structures.Result {
+		return structures.Result{ItemID: id, Session: structures.Session{ItemID: session}, RuleName: rule, Message: message, Result: v, VerifiedAt: 1}
+	}
+	g := buildElementGraph([]structures.Element{relatedElement("h", "host"), relatedElement("v", "vm", "hosted-on", "h")}, func(id string) []structures.Result {
+		if id != "v" {
+			return nil
+		}
+		return []structures.Result{
+			result("r3", "new", "b", "", structures.Success),
+			result("r2", "new", "a", "wrong", structures.Fail),
+			result("r1", "old", "a", "", structures.Success),
+		}
+	})
+	if g.Nodes[0].Session != nil {
+		t.Errorf("an element without results has the session %+v", g.Nodes[0].Session)
+	}
+	s := g.Nodes[1].Session
+	if s == nil {
+		t.Fatal("the latest session is missing")
+	}
+	want := []graphResult{{"r2", outcomeFail, "a: wrong"}, {"r3", outcomePass, "b"}}
+	if s.ID != "new" || s.Label != "01-01 00:00" || !reflect.DeepEqual(s.Results, want) {
+		t.Errorf("latest session = %+v, want new with %+v", *s, want)
+	}
+}
+
 // Every element is a node, edges point from the element holding the
 // relationship to its target, a deleted target appears once, as missing, and
 // types in use are suggested besides the conventional ones.
@@ -26,7 +56,7 @@ func TestBuildElementGraph(t *testing.T) {
 		relatedElement("x", "unrelated"),
 		relatedElement("v", "vm", "hosted-on", "h", "copy-of", "gone"),
 		relatedElement("w", "vm2", "hosted-on", "gone"),
-	})
+	}, noResults)
 
 	names := []string{}
 	for _, n := range g.Nodes {
@@ -55,7 +85,7 @@ func TestElementGraphPage(t *testing.T) {
 	page := parseTemplates(templateFunctions())["elementgraph.html"]
 	render := func(es ...structures.Element) string {
 		var b bytes.Buffer
-		if err := page.ExecuteTemplate(&b, "base.html", buildElementGraph(es)); err != nil {
+		if err := page.ExecuteTemplate(&b, "base.html", buildElementGraph(es, noResults)); err != nil {
 			t.Fatal(err)
 		}
 		return b.String()

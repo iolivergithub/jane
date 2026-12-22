@@ -5,17 +5,26 @@
    .graph-area { position: relative; }
    .graph-area svg { position: absolute; left: 0; top: 0; overflow: visible; }
    .graph-node {
-      position: absolute; padding: 0 11px; text-align: left; line-height: 1.35;
-      color: var(--bs-body-color); background: var(--bs-body-bg);
+      position: absolute; padding: 6px 11px; line-height: 1.35;
+      display: flex; flex-direction: column; justify-content: center; background: var(--bs-body-bg);
       border: 1px solid var(--bs-secondary); border-radius: var(--bs-border-radius);
    }
-   .graph-node:hover, .graph-node:focus-visible { border-color: var(--bs-primary); }
-   .graph-node:focus-visible { outline: 3px solid rgba(var(--bs-primary-rgb), .5); }
-   .graph-node[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--bs-primary); border-color: var(--bs-primary); }
+   .graph-node:hover, .graph-node:focus-within { border-color: var(--bs-primary); }
+   /* the button covers the whole box; the results lie above it, so they stay clickable */
+   .graph-node button { padding: 0; border: 0; background: none; color: var(--bs-body-color); text-align: left; outline: none; }
+   .graph-node button::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
+   .graph-node button:focus-visible::after { outline: 3px solid rgba(var(--bs-primary-rgb), .5); }
+   .graph-results { position: relative; z-index: 1; display: flex; gap: 6px; margin-top: 4px; padding-top: 4px; border-top: 1px solid var(--bs-border-color); font-size: .75rem; pointer-events: none; }
+   .graph-results a { pointer-events: auto; }
+   .graph-results .when { flex: none; }
+   .graph-results .cells { display: flex; flex-wrap: wrap; align-content: flex-start; gap: 2px; padding-top: 3px; }
+   .graph-results .cells a { width: 4px; height: 11px; border-radius: 1px; }
+   .graph-results .cells a:hover { outline: 2px solid var(--bs-body-color); outline-offset: 1px; }
+   .graph-node.chosen { box-shadow: 0 0 0 2px var(--bs-primary); border-color: var(--bs-primary); }
    .graph-node.missing { border-style: dashed; }
    .graph-node span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
    .graph-node .type { font-size: .78rem; color: var(--bs-secondary-color); }
-   .graph-node.loose { position: static; width: 176px; height: 54px; }
+   .graph-node.loose { position: relative; }
    .graph-edge { cursor: pointer; outline: none; }
    .graph-edge path { stroke: var(--bs-body-color); stroke-width: 1.8; fill: none; }
    .graph-edge path.head { fill: var(--bs-body-color); stroke: none; }
@@ -105,10 +114,15 @@
    const edges = {{ .Edges }};   // from and to are indexes into nodes
 
    // Sizes in px. Each arrow has a straight run at its source, where its type is written.
-   const NODE_W = 176, NODE_H = 54, ROW_GAP = 16, PASS_H = 14, CURVE = 60, LABEL_MIN = 64, LABEL_MAX = 220;
+   const NODE_W = 226, NODE_H = 54, RESULTS_H = 26, CELLS = 19, CELLS_H = 13, ROW_GAP = 16, PASS_H = 14, CURVE = 60, LABEL_MIN = 64, LABEL_MAX = 220;
    const MAX_LISTED = 6;   // relationships named in the bar for the selected element
 
-   nodes.forEach(n => { n.out = []; n.in = []; });
+   // A box is NODE_H high, plus the line of results, plus CELLS_H for each further row of CELLS results.
+   nodes.forEach(n => {
+      n.out = []; n.in = [];
+      const rows = n.session ? Math.ceil(n.session.results.length / CELLS) : 1;
+      n.h = n.missing ? NODE_H : NODE_H + RESULTS_H + (rows - 1) * CELLS_H;
+   });
    edges.forEach(e => { nodes[e.from].out.push(e); nodes[e.to].in.push(e); });
 
    // Sets of connected elements, largest first.
@@ -159,7 +173,7 @@
       const cols = Array.from({ length: last + 1 }, () => []);
       const box = new Map();
       members.forEach(n => {
-         const b = { col: last - rank.get(n), h: NODE_H, near: [], y: 0 };
+         const b = { col: last - rank.get(n), h: nodes[n].h, near: [], y: 0 };
          box.set(n, b);
          cols[b.col].push(b);
       });
@@ -273,19 +287,55 @@
    const relation = e => shown(nodes[e.from]) + ' ' + e.type + ' → ' + shown(nodes[e.to]);
    const container = document.getElementById('graphGroups');
 
-   function nodeButton(i) {
-      const n = nodes[i], el = document.createElement('button');
+   function link(href, cls, title) {
+      const a = document.createElement('a');
+      a.href = href; a.className = cls; a.title = title;
+      return a;
+   }
+
+   // The latest session, as on the element's card: when, and one bar per result
+   function results(session) {
+      const line = document.createElement('div');
+      line.className = 'graph-results';
+      if (!session) {
+         line.classList.add('text-body-secondary', 'fst-italic');
+         line.textContent = 'No attestations yet';
+         return line;
+      }
+      const when = link('/session/' + encodeURIComponent(session.id), 'when font-monospace text-body-secondary text-decoration-none',
+         'Session ' + session.id + ' at ' + session.time + ' UTC');
+      when.textContent = session.label;
+      const cells = document.createElement('div');
+      cells.className = 'cells';
+      session.results.forEach(r => {
+         const a = link('/result/' + encodeURIComponent(r.id), 'oc-' + r.outcome, r.title);
+         a.tabIndex = -1;   // by keyboard: through the session
+         a.setAttribute('aria-label', r.outcome + ': ' + r.title);
+         cells.appendChild(a);
+      });
+      line.append(when, cells);
+      return line;
+   }
+
+   function nodeBox(i) {
+      const n = nodes[i], el = document.createElement('div'), button = document.createElement('button');
       const name = document.createElement('span'), type = document.createElement('span');
-      el.type = 'button';
+      button.type = 'button';
       el.className = 'graph-node' + (n.missing ? ' missing' : '');
-      el.title = n.name + '\n' + n.id;
+      el.style.width = NODE_W + 'px';
+      el.style.height = n.h + 'px';
+      button.title = n.name + '\n' + n.id;
       name.className = 'fw-semibold';
       name.textContent = n.name;
       type.className = 'type';
-      type.textContent = n.missing ? n.id : n.type;
-      el.append(name, type);
-      el.addEventListener('click', ev => pickNode(i, ev.ctrlKey || ev.metaKey || ev.shiftKey));
+      type.textContent = n.missing ? n.id : n.type || 'no element type';
+      if (!n.missing && !n.type) type.classList.add('fst-italic');
+      button.append(name, type);
+      el.appendChild(button);
+      if (!n.missing) el.appendChild(results(n.session));
+      button.addEventListener('click', ev => pickNode(i, ev.ctrlKey || ev.metaKey || ev.shiftKey));
       n.el = el;
+      n.button = button;
       return el;
    }
 
@@ -314,8 +364,9 @@
 
       // In reading order: by column, then downwards
       g.members.sort((a, b) => g.box.get(a).x - g.box.get(b).x || g.box.get(a).y - g.box.get(b).y).forEach(i => {
-         const b = g.box.get(i), el = nodeButton(i);
-         el.style.cssText = 'left:' + b.x + 'px;top:' + b.y + 'px;width:' + NODE_W + 'px;height:' + NODE_H + 'px';
+         const b = g.box.get(i), el = nodeBox(i);
+         el.style.left = b.x + 'px';
+         el.style.top = b.y + 'px';
          area.appendChild(el);
       });
       section.appendChild(area);
@@ -326,7 +377,7 @@
    const byId = id => document.getElementById(id);
    const loose = nodes.map((n, i) => i).filter(i => !nodes[i].out.length && !nodes[i].in.length);
    loose.forEach(i => {
-      const el = nodeButton(i);
+      const el = nodeBox(i);
       el.classList.add('loose');
       byId('graphUnrelated').appendChild(el);
    });
@@ -382,7 +433,8 @@
       nodes.forEach((n, i) => {
          const chosen = i === from || i === to;
          n.el.classList.toggle('dim', !chosen && (t ? !t.nodes.has(i) : !hit[i]));
-         n.el.setAttribute('aria-pressed', String(chosen));
+         n.el.classList.toggle('chosen', chosen);
+         n.button.setAttribute('aria-pressed', String(chosen));
       });
       edges.forEach(e => {
          e.el.classList.toggle('dim', t ? !t.edges.has(e) : !(hit[e.from] || hit[e.to]));
@@ -441,7 +493,7 @@
    byId('graphSwap').addEventListener('click', () => select(to, from, null, false));
    byId('graphRelate').addEventListener('click', () => select(from, null, null, true));
    document.querySelectorAll('[data-clear]').forEach(b => b.addEventListener('click', () => {
-      const back = edge ? edge.el : nodes[from].el;
+      const back = edge ? edge.el : nodes[from].button;
       clear();
       back.focus();
    }));
