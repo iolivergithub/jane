@@ -4,6 +4,10 @@ All notable changes to Jane are listed here, newest first. Days with several
 commits are grouped into a single entry. Versions before 1.0 are assigned
 retrospectively.
 
+## [Unreleased]
+- **Elements graph.** The Web UI's elements page has a **Cards | Graph** switch; the graph (`/elements/graph`) shows the elements with relationships and an arrow for each relationship, traces what an element depends on and what depends on it, and adds and removes relationships. Changes are logged with the user's name. See `docs/elements.md`.
+- **Any relationship type.** A relationship's type is no longer limited to `hosted-on` and `runs-on`: any name of letters, digits, `_` and `-` (at most 64 characters), in the Web UI, REST and a profile's `follow:`.
+
 ## [1.7.4] – 2026-12-09
 A configuration and documentation release for the EAT service; no code changes.
 - **The packaged configuration runs the EAT service.** `etc/debbuild/config.yaml` (deb, Windows zip, container image) and `janeserver/config.yaml` have an active `eat:` section: port 8550, plain HTTP like the other interfaces, every parameter spelled out (`defaultttl`, `maxttl`, `maxsessionage`), `signingkey` commented out (ephemeral key). Delete the section, or start Jane with `--startEAT=false`, to switch it off. An upgraded deb keeps a changed `config.yaml`.

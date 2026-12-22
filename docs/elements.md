@@ -40,17 +40,17 @@ Each *Relationship* has:
 
 | Field | Type | Description |
 | --- | --- | --- |
-| relationshiptype | String | `hosted-on` (a VM runs on the target element) or `runs-on` (software runs on the target element) |
+| relationshiptype | String | A name of your choice: letters, digits, `_` and `-`, at most 64 characters. By convention `hosted-on` (a VM runs on the target element) and `runs-on` (software runs on the target element) |
 | itemid | UUID4 | The target element |
 
-A relationship is stored on its source element: a VM is `hosted-on` its host. The only checks are that both elements exist, the type is one of the two above, and an element is not related to itself; there are no other rules (e.g. `hosted-on` is not limited to VMs).
+A relationship is stored on its source element: a VM is `hosted-on` its host. The only checks are that both elements exist, the type is a well-formed name, and an element is not related to itself; there are no other rules (e.g. `hosted-on` is not limited to VMs).
 
-**Relationships are changed only through these REST endpoints.** `PUT /element` (which `jp update` uses) keeps the stored relationships, whatever the request carries, and a new element starts with none.
+**Relationships are changed only on the Web UI's elements graph or through these REST endpoints.** `PUT /element` (which `jp update` uses) keeps the stored relationships, whatever the request carries, and a new element starts with none.
 
 | Request | Body | Result |
 |---|---|---|
 | `GET /element/<itemid>/relationships` | | `{"itemid", "relationships": [...], "length", "relatedfrom": [{"itemid", "name", "relationshiptype"}]}`: this element's relationships, and other elements' relationships to it |
-| `POST /element/<itemid>/relationships` | `{"relationshiptype": "hosted-on", "itemid": "<target>"}` | 201; 400 unknown type or self-relationship, 404 an element does not exist, 409 already present |
+| `POST /element/<itemid>/relationships` | `{"relationshiptype": "hosted-on", "itemid": "<target>"}` | 201; 400 invalid type name or self-relationship, 404 an element does not exist, 409 already present |
 | `DELETE /element/<itemid>/relationships/<relationshiptype>/<target>` | | 200; 404 element or relationship not found |
 
 For example, with REST authentication on:
@@ -63,8 +63,17 @@ curl -X POST -H "Authorization: Bearer $JANE_API_KEY" -H "Content-Type: applicat
 
 Relationships are also what an attestation profile's `follow:` uses (1.6, see [Attestation profiles](attestationprofiles.md)).
 
-Additions and removals are logged. The Web UI shows the type on the element's card and page, and a **Relationships** tab with the element's relationships and the elements related to it (display only); x3270 shows them on the element screen. A relationship to an element that has since been deleted is shown as "(missing)". Claims keep a snapshot of the element, so its type and relationships at the time are part of each claim.
+Additions and removals are logged. The Web UI shows the type on the element's card and page, and a **Relationships** tab with the element's relationships and the elements related to it (display only), and all of them as a [graph](#the-elements-graph); x3270 shows them on the element screen. A relationship to an element that has since been deleted is shown as "(missing)". Claims keep a snapshot of the element, so its type and relationships at the time are part of each claim.
 
+### The elements graph
+
+**Elements → Graph** (`/elements/graph`) draws the elements that have relationships, with an arrow from the element holding each relationship to its target, named with its type.
+
+- **Select an element** to trace what it depends on and what depends on it.
+- **Add a relationship:** select the source, press **Add relationship** and select the target (or Ctrl- or Shift-click it), then give the type; **Swap** turns the arrow round. Tick **Show elements without relationships** to reach elements not yet in the graph.
+- **Remove a relationship:** select its arrow, then **Remove relationship**. One to a missing element can be removed too.
+
+Each change is logged twice: by the operation (`IM`), as for REST, and with the user's name (`UI`).
 
 ## Attestation profiles
 

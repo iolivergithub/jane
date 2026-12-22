@@ -1,18 +1,23 @@
 package webui
 
 import (
+	"fmt"
 	"net/http"
+	"net/url"
+	"slices"
 	"strings"
 
 	"github.com/labstack/echo/v4"
 
+	"a10/auth"
+	"a10/logging"
 	"a10/operations"
 	"a10/structures"
 )
 
-// The graph view of the elements page: the elements that have relationships
-// (#118) and those relationships as directed edges. Display only. The layout
-// is done in the browser, in elementgraph.html.
+// The graph view of the elements page: the elements and their relationships
+// (#118) as directed edges, where relationships are also added and removed.
+// The layout is done in the browser, in elementgraph.html.
 
 // graphNode is one element; Missing if it is the target of a relationship but
 // no longer exists.
@@ -33,40 +38,31 @@ type graphEdge struct {
 }
 
 type elementGraph struct {
-	Nodes []graphNode
-	Edges []graphEdge
-	Shown int // elements in the graph, without the missing ones
-	Total int // all elements
+	Nodes   []graphNode
+	Edges   []graphEdge
+	Types   []string // relationship types to suggest: the conventional ones and those in use
+	Related int      // elements with relationships, without the missing ones
+	Total   int      // all elements
 }
 
-// Unrelated is the number of elements left out as they have no relationships.
-func (g elementGraph) Unrelated() int { return g.Total - g.Shown }
+// Unrelated is the number of elements without relationships.
+func (g elementGraph) Unrelated() int { return g.Total - g.Related }
 
-// buildElementGraph keeps the elements at either end of a relationship, in the
-// order given, followed by the missing ones.
+// buildElementGraph makes a node of every element, in the order given,
+// followed by the missing ones.
 func buildElementGraph(es []structures.Element) elementGraph {
-	g := elementGraph{Total: len(es)}
-
-	related := map[string]bool{}
-	for _, e := range es {
-		for _, r := range e.Relationships {
-			related[e.ItemID] = true
-			related[r.ItemID] = true
-		}
-	}
+	g := elementGraph{Nodes: []graphNode{}, Edges: []graphEdge{}, Total: len(es)}
 
 	index := map[string]int{}
-	for _, e := range es {
-		if !related[e.ItemID] {
-			continue
-		}
-		index[e.ItemID] = len(g.Nodes)
+	for i, e := range es {
+		index[e.ItemID] = i
 		search := append([]string{e.Name, e.ElementType, e.Host.Hostname}, e.Tags...)
 		g.Nodes = append(g.Nodes, graphNode{ID: e.ItemID, Name: e.Name, Type: e.ElementType, Search: strings.ToLower(strings.Join(search, " "))})
 	}
-	g.Shown = len(g.Nodes)
 
-	for _, e := range es {
+	related := map[int]bool{}
+	types := slices.Clone(structures.RelationshipTypes)
+	for from, e := range es {
 		for _, r := range e.Relationships {
 			to, ok := index[r.ItemID]
 			if !ok {
@@ -74,9 +70,18 @@ func buildElementGraph(es []structures.Element) elementGraph {
 				index[r.ItemID] = to
 				g.Nodes = append(g.Nodes, graphNode{ID: r.ItemID, Name: "(missing)", Search: "(missing) " + strings.ToLower(r.ItemID), Missing: true})
 			}
-			g.Edges = append(g.Edges, graphEdge{From: index[e.ItemID], To: to, Type: r.RelationshipType})
+			g.Edges = append(g.Edges, graphEdge{From: from, To: to, Type: r.RelationshipType})
+			related[from], related[to] = true, true
+			types = append(types, r.RelationshipType)
 		}
 	}
+	for i := range related {
+		if !g.Nodes[i].Missing {
+			g.Related++
+		}
+	}
+	slices.Sort(types)
+	g.Types = slices.Compact(types)
 
 	return g
 }
@@ -84,4 +89,34 @@ func buildElementGraph(es []structures.Element) elementGraph {
 func showElementGraph(c echo.Context) error {
 	es, _ := operations.GetElementsAll()
 	return c.Render(http.StatusOK, "elementgraph.html", buildElementGraph(es))
+}
+
+// processAddRelationship and processRemoveRelationship change one relationship
+// of the element, from the graph page. The change itself, with its checks and
+// "IM" log entry, is the operation the REST API uses too; one more log entry
+// records who made it.
+func processAddRelationship(c echo.Context) error {
+	return changeRelationship(c, "addrelationship", operations.AddElementRelationship)
+}
+
+func processRemoveRelationship(c echo.Context) error {
+	return changeRelationship(c, "deleterelationship", operations.DeleteElementRelationship)
+}
+
+func changeRelationship(c echo.Context, action string, change func(string, structures.ElementRelationship) error) error {
+	id := c.Param("itemid")
+	rel := structures.ElementRelationship{
+		RelationshipType: strings.TrimSpace(c.FormValue("relationshiptype")),
+		ItemID:           c.FormValue("target"),
+	}
+	if err := change(id, rel); err != nil {
+		return echo.NewHTTPError(http.StatusConflict, "Relationship not changed: "+err.Error())
+	}
+	by := auth.CurrentUser(c)
+	if by == "" {
+		by = "(auth off)"
+	}
+	logging.MakeLogEntry("UI", action, id, "element", fmt.Sprintf("%s %s by %s from the Web UI (%s)", rel.RelationshipType, rel.ItemID, by, c.RealIP()))
+
+	return c.Redirect(http.StatusSeeOther, "/elements/graph#"+url.PathEscape(id))
 }

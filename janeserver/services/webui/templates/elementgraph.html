@@ -1,6 +1,5 @@
 {{define "title"}}Elements graph · {{end}}{{define "content"}}
 <style>
-   .graph { --hosted: var(--bs-body-color); --runs: var(--bs-link-color); }
    .graph-bar { position: sticky; top: 0; z-index: 10; }   /* stays in reach on tall graphs, below the menus */
    .graph-group { overflow-x: auto; max-width: 100%; }
    .graph-area { position: relative; }
@@ -16,21 +15,30 @@
    .graph-node.missing { border-style: dashed; }
    .graph-node span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
    .graph-node .type { font-size: .78rem; color: var(--bs-secondary-color); }
-   .graph-edge path { stroke: var(--hosted); stroke-width: 1.8; fill: none; }
-   .graph-edge path.head { fill: var(--hosted); stroke: none; }
-   .graph-edge.runs-on path { stroke: var(--runs); stroke-dasharray: 6 4; }
-   .graph-edge.runs-on path.head { fill: var(--runs); stroke: none; }
+   .graph-node.loose { position: static; width: 176px; height: 54px; }
+   .graph-edge { cursor: pointer; outline: none; }
+   .graph-edge path { stroke: var(--bs-body-color); stroke-width: 1.8; fill: none; }
+   .graph-edge path.head { fill: var(--bs-body-color); stroke: none; }
+   .graph-edge path.hit { stroke: transparent; stroke-width: 14; }   /* makes the thin line easy to click */
    .graph-edge text { font-size: 12px; fill: var(--bs-secondary-color); stroke: var(--bs-body-bg); stroke-width: 4px; paint-order: stroke; }
-   .graph-edge.traced path:not(.head) { stroke-width: 2.6; }
+   .graph-edge.traced path.line { stroke-width: 2.6; }
+   .graph-edge:hover path.line, .graph-edge:focus-visible path.line, .graph-edge.selected path.line { stroke: var(--bs-primary); stroke-width: 2.6; }
+   .graph-edge:hover path.head, .graph-edge:focus-visible path.head, .graph-edge.selected path.head { fill: var(--bs-primary); }
    .graph .dim { opacity: .25; }
 </style>
 
 <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
-   <h3 class="mb-0 me-auto">Elements <span class="badge bg-secondary fs-6 align-middle">{{ .Shown }} of {{ .Total }}</span></h3>
+   <h3 class="mb-0 me-auto">Elements <span class="badge bg-secondary fs-6 align-middle">{{ .Related }} of {{ .Total }}</span></h3>
    <div class="btn-group btn-group-sm" role="group" aria-label="View">
       <a href="/elements" class="btn btn-outline-primary">Cards</a>
       <a href="/elements/graph" class="btn btn-primary" aria-current="page">Graph</a>
    </div>
+   {{ if .Unrelated }}
+   <div class="form-check mb-0 small">
+      <input id="graphLoose" class="form-check-input" type="checkbox" autocomplete="off"{{ if not .Edges }} checked{{ end }}>
+      <label for="graphLoose" class="form-check-label">Show elements without relationships ({{ .Unrelated }})</label>
+   </div>
+   {{ end }}
    <input id="graphFilter" type="search" class="form-control form-control-sm" style="max-width: 18rem"
           placeholder="Filter by name, type, host, tag…" aria-label="Filter elements">
    <a href="/new/element" class="btn btn-sm btn-primary"><i class="fa fa-plus me-1"></i>New element</a>
@@ -39,29 +47,55 @@
 {{ if .Nodes }}
 <div class="graph">
    <div class="graph-bar bg-body-tertiary border rounded px-3 py-2 mb-3 small" aria-live="polite">
-      <div id="graphLegend" class="d-flex flex-wrap align-items-center column-gap-4 row-gap-1">
-         <span><svg class="graph-edge hosted-on me-2" width="44" height="12" aria-hidden="true"><path d="M0 6H36"></path><path class="head" d="M34 1L44 6L34 11Z"></path></svg>hosted-on</span>
-         <span><svg class="graph-edge runs-on me-2" width="44" height="12" aria-hidden="true"><path d="M0 6H36"></path><path class="head" d="M34 1L44 6L34 11Z"></path></svg>runs-on</span>
-         <span class="text-body-secondary">Select an element to trace what it depends on and what depends on it.</span>
-      </div>
-      <div id="graphSelection" class="d-none d-flex flex-wrap align-items-center column-gap-4 row-gap-1">
+      <div data-bar="idle" class="text-body-secondary">Select an element to trace what it depends on and what depends on it, or an arrow to remove that relationship.</div>
+
+      <div data-bar="node" class="d-none d-flex flex-wrap align-items-center column-gap-4 row-gap-2">
          <strong id="graphName" class="j-wrap"></strong>
          <span id="graphRelations" class="d-flex flex-wrap column-gap-4"></span>
          <span class="ms-auto d-flex gap-2">
-            <button id="graphClear" type="button" class="btn btn-sm btn-outline-secondary">Clear</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary" data-clear>Clear</button>
+            <button id="graphRelate" type="button" class="btn btn-sm btn-outline-primary" title="Or Ctrl- or Shift-click a second element"><i class="fa fa-long-arrow-right me-1"></i>Add relationship</button>
             <a id="graphOpen" class="btn btn-sm btn-primary">Open element</a>
          </span>
       </div>
+
+      <div data-bar="pick" class="d-none d-flex flex-wrap align-items-center column-gap-3 row-gap-2">
+         <span>Now select the element <strong id="graphPickName" class="j-wrap"></strong> is to be related to.</span>
+         <button type="button" class="ms-auto btn btn-sm btn-outline-secondary" data-clear>Cancel</button>
+      </div>
+
+      <form data-bar="pair" id="graphAdd" method="post" class="d-none d-flex flex-wrap align-items-center gap-2">
+         <strong id="graphFrom" class="j-wrap"></strong>
+         <input id="graphType" name="relationshiptype" class="form-control form-control-sm" style="width: 14rem" list="graphTypes" required
+                maxlength="64" pattern="[A-Za-z0-9_\-]+" title="Letters, digits, _ and -, at most 64 characters"
+                placeholder="relationship, e.g. hosted-on" aria-label="Relationship" autocomplete="off">
+         <datalist id="graphTypes">{{ range .Types }}<option value="{{ . }}"></option>{{ end }}</datalist>
+         <span aria-hidden="true">→</span>
+         <strong id="graphTo" class="j-wrap"></strong>
+         <input type="hidden" name="target">
+         <button id="graphSwap" type="button" class="btn btn-sm btn-outline-secondary" title="Turn the arrow round"><i class="fa fa-exchange me-1"></i>Swap</button>
+         <span class="ms-auto d-flex gap-2">
+            <button type="button" class="btn btn-sm btn-outline-secondary" data-clear>Cancel</button>
+            <button type="submit" class="btn btn-sm btn-primary">Add relationship</button>
+         </span>
+      </form>
+
+      <form data-bar="edge" id="graphRemove" method="post" class="d-none d-flex flex-wrap align-items-center gap-2">
+         <strong id="graphEdge" class="j-wrap"></strong>
+         <input type="hidden" name="relationshiptype">
+         <input type="hidden" name="target">
+         <span class="ms-auto d-flex gap-2">
+            <button type="button" class="btn btn-sm btn-outline-secondary" data-clear>Cancel</button>
+            <button type="submit" class="btn btn-sm btn-danger"><i class="fa fa-trash me-1"></i>Remove relationship</button>
+         </span>
+      </form>
    </div>
+   <div id="graphUnrelated" class="d-none d-flex flex-wrap gap-2 border rounded p-3 mb-3"></div>
    <div id="graphGroups" class="d-flex flex-wrap align-items-start gap-3"></div>
    <div id="graphEmpty" class="d-none text-body-secondary">No matching elements</div>
 </div>
 {{ else }}
-<div class="alert alert-secondary">No element has a relationship to another. Relationships are added through the REST API (<span class="font-monospace">/element/&lt;itemid&gt;/relationships</span>).</div>
-{{ end }}
-
-{{ if .Unrelated }}
-<p class="small text-body-secondary mt-3">{{ .Unrelated }} element{{ if ne .Unrelated 1 }}s have{{ else }} has{{ end }} no relationships and {{ if ne .Unrelated 1 }}are{{ else }}is{{ end }} not shown here. <a href="/elements">See all elements as cards</a></p>
+<div class="alert alert-secondary">No elements defined yet. <a href="/new/element">Create one</a>.</div>
 {{ end }}
 
 {{ if .Nodes }}
@@ -70,8 +104,8 @@
    const nodes = {{ .Nodes }};
    const edges = {{ .Edges }};   // from and to are indexes into nodes
 
-   // Sizes in px. LABEL is the straight run at an arrow's source, where its type is written.
-   const NODE_W = 176, NODE_H = 54, COL_GAP = 124, ROW_GAP = 16, LABEL = 64, PASS_H = 14;
+   // Sizes in px. Each arrow has a straight run at its source, where its type is written.
+   const NODE_W = 176, NODE_H = 54, ROW_GAP = 16, PASS_H = 14, CURVE = 60, LABEL_MIN = 64, LABEL_MAX = 220;
    const MAX_LISTED = 6;   // relationships named in the bar for the selected element
 
    nodes.forEach(n => { n.out = []; n.in = []; });
@@ -80,8 +114,8 @@
    // Sets of connected elements, largest first.
    function groups() {
       const seen = new Set(), found = [];
-      nodes.forEach((_, start) => {
-         if (seen.has(start)) return;
+      nodes.forEach((n, start) => {
+         if (seen.has(start) || !n.out.length && !n.in.length) return;
          const members = [start];
          seen.add(start);
          for (let i = 0; i < members.length; i++) {
@@ -114,7 +148,13 @@
 
    // Places a group in columns, left to right along the arrows. An arrow that
    // skips columns gets a "pass" in each: a thin item keeping its way clear.
+   const pen = document.createElement('canvas').getContext('2d');
+   pen.font = '12px ' + getComputedStyle(document.body).fontFamily;
+
    function layout(members) {
+      // The columns are as far apart as this group's longest relationship type needs
+      const longest = members.reduce((w, n) => nodes[n].out.reduce((v, e) => Math.max(v, pen.measureText(e.type).width), w), 0);
+      const label = Math.min(LABEL_MAX, Math.max(LABEL_MIN, Math.ceil(longest) + 14)), colGap = label + CURVE;
       const rank = ranks(members), last = Math.max(...rank.values());
       const cols = Array.from({ length: last + 1 }, () => []);
       const box = new Map();
@@ -164,7 +204,7 @@
          for (let c = full + 1; c <= last; c++) place(c, c - 1);
       }
       const all = cols.flat(), top = all.reduce((m, b) => Math.min(m, b.y), Infinity);
-      all.forEach(b => { b.y = Math.round(b.y - top); b.x = b.col * (NODE_W + COL_GAP); });
+      all.forEach(b => { b.y = Math.round(b.y - top); b.x = b.col * (NODE_W + colGap); });
 
       // Where arrows meet a node's side: each leaving arrow has its own point,
       // arriving ones share one. Arrows against the flow go below the others.
@@ -191,7 +231,7 @@
          const s = r.step, back = s < 0;
          const x1 = r.from.x + (back ? 0 : NODE_W), y1 = sides.get(r.from)[back ? 'left' : 'right'].get(r).y;
          const x2 = r.to.x + (back ? NODE_W : 0), y2 = sides.get(r.to)[back ? 'right' : 'left'].get('in').y;
-         let x = x1 + s * LABEL, y = y1, d = 'M' + x1 + ' ' + y1 + 'H' + x;
+         let x = x1 + s * label, y = y1, d = 'M' + x1 + ' ' + y1 + 'H' + x;
          const curve = (tx, ty) => {
             const m = (tx - x) * 0.6;
             d += 'C' + (x + m) + ' ' + y + ' ' + (tx - m) + ' ' + ty + ' ' + tx + ' ' + ty;
@@ -206,14 +246,20 @@
          return {
             edge: r.edge, d: d,
             head: 'M' + (x2 - s * 11) + ' ' + (y2 - 5.5) + 'L' + (x2 - s) + ' ' + y2 + 'L' + (x2 - s * 11) + ' ' + (y2 + 5.5) + 'Z',
-            lx: x1 + s * 8, ly: y1 - 5, anchor: back ? 'end' : 'start'
+            label: fitted(r.edge.type, label - 10), lx: x1 + s * 8, ly: y1 - 5, anchor: back ? 'end' : 'start'
          };
       });
       return {
          members: members, box: box, lines: lines,
-         w: last * (NODE_W + COL_GAP) + NODE_W,
+         w: last * (NODE_W + colGap) + NODE_W,
          h: all.reduce((m, b) => Math.max(m, b.y + b.h), 0)
       };
+   }
+
+   function fitted(text, width) {
+      if (pen.measureText(text).width <= width) return text;
+      while (pen.measureText(text + '…').width > width) text = text.slice(0, -1);
+      return text + '…';
    }
 
    function svg(name, attrs, text) {
@@ -224,7 +270,24 @@
    }
 
    const shown = n => n.missing ? n.name + ' ' + n.id.slice(0, 8) : n.name;
+   const relation = e => shown(nodes[e.from]) + ' ' + e.type + ' → ' + shown(nodes[e.to]);
    const container = document.getElementById('graphGroups');
+
+   function nodeButton(i) {
+      const n = nodes[i], el = document.createElement('button');
+      const name = document.createElement('span'), type = document.createElement('span');
+      el.type = 'button';
+      el.className = 'graph-node' + (n.missing ? ' missing' : '');
+      el.title = n.name + '\n' + n.id;
+      name.className = 'fw-semibold';
+      name.textContent = n.name;
+      type.className = 'type';
+      type.textContent = n.missing ? n.id : n.type;
+      el.append(name, type);
+      el.addEventListener('click', ev => pickNode(i, ev.ctrlKey || ev.metaKey || ev.shiftKey));
+      n.el = el;
+      return el;
+   }
 
    const drawn = groups().map(layout).map(g => {
       const section = document.createElement('section');
@@ -235,11 +298,15 @@
       area.style.width = g.w + 'px';
       area.style.height = g.h + 'px';
 
-      const lines = svg('svg', { width: g.w, height: g.h, 'aria-hidden': 'true' });
+      const lines = svg('svg', { width: g.w, height: g.h });
       g.lines.forEach(l => {
-         const el = svg('g', { 'class': 'graph-edge ' + l.edge.type });
-         el.append(svg('path', { d: l.d }), svg('path', { 'class': 'head', d: l.head }),
-            svg('text', { x: l.lx, y: l.ly, 'text-anchor': l.anchor }, l.edge.type));
+         const el = svg('g', { 'class': 'graph-edge', tabindex: 0, role: 'button', 'aria-label': relation(l.edge) });
+         el.append(svg('title', {}, relation(l.edge)), svg('path', { 'class': 'hit', d: l.d }), svg('path', { 'class': 'line', d: l.d }),
+            svg('path', { 'class': 'head', d: l.head }), svg('text', { x: l.lx, y: l.ly, 'text-anchor': l.anchor }, l.label));
+         el.addEventListener('click', () => pickEdge(l.edge));
+         el.addEventListener('keydown', ev => {
+            if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); pickEdge(l.edge); }
+         });
          l.edge.el = el;
          lines.appendChild(el);
       });
@@ -247,19 +314,8 @@
 
       // In reading order: by column, then downwards
       g.members.sort((a, b) => g.box.get(a).x - g.box.get(b).x || g.box.get(a).y - g.box.get(b).y).forEach(i => {
-         const n = nodes[i], b = g.box.get(i), el = document.createElement('button');
-         el.type = 'button';
-         el.className = 'graph-node' + (n.missing ? ' missing' : '');
-         el.title = n.name + '\n' + n.id;
+         const b = g.box.get(i), el = nodeButton(i);
          el.style.cssText = 'left:' + b.x + 'px;top:' + b.y + 'px;width:' + NODE_W + 'px;height:' + NODE_H + 'px';
-         const name = document.createElement('span'), type = document.createElement('span');
-         name.className = 'fw-semibold';
-         name.textContent = n.name;
-         type.className = 'type';
-         type.textContent = n.missing ? n.id : n.type;
-         el.append(name, type);
-         el.addEventListener('click', () => { selected = selected === i ? null : i; show(); });
-         n.el = el;
          area.appendChild(el);
       });
       section.appendChild(area);
@@ -267,7 +323,15 @@
       return { el: section, members: g.members };
    });
 
-   // The selected element, everything it depends on and everything that depends on it.
+   const byId = id => document.getElementById(id);
+   const loose = nodes.map((n, i) => i).filter(i => !nodes[i].out.length && !nodes[i].in.length);
+   loose.forEach(i => {
+      const el = nodeButton(i);
+      el.classList.add('loose');
+      byId('graphUnrelated').appendChild(el);
+   });
+
+   // An element, everything it depends on and everything that depends on it.
    function trace(start) {
       const keep = new Set([start]), traced = new Set();
       [n => n.out.map(e => [e, e.to]), n => n.in.map(e => [e, e.from])].forEach(next => {
@@ -282,22 +346,48 @@
       return { nodes: keep, edges: traced };
    }
 
-   const filter = document.getElementById('graphFilter');
-   const byId = id => document.getElementById(id);
-   let selected = null;
+   // What is selected: an element (from), also while its partner is being
+   // picked (picking); two elements (from, to); or a relationship (edge).
+   const filter = byId('graphFilter'), showLoose = byId('graphLoose');
+   let from = null, to = null, edge = null, picking = false;
+
+   function select(f, t, e, p) { from = f; to = t; edge = e; picking = p; show(); }
+   function clear() { select(null, null, null, false); }
+
+   function pickEdge(e) {
+      if (picking) return;
+      if (edge === e) clear(); else select(null, null, e, false);
+   }
+
+   function pickNode(i, extend) {
+      const second = from !== null && !nodes[from].missing && !nodes[i].missing && i !== from;
+      if (second && (picking || extend)) {
+         select(from, i, null, false);
+         byId('graphType').focus();
+      } else if (picking) {
+         return;   // itself, or a missing element: keep waiting for the second one
+      } else if (from === i && to === null) {
+         clear();
+      } else {
+         select(i, null, null, false);
+      }
+   }
 
    function show() {
       const q = filter.value.trim().toLowerCase();
       const hit = nodes.map(n => !q || n.search.includes(q));
-      const t = selected === null ? null : trace(selected);
+      const bar = edge ? 'edge' : to !== null ? 'pair' : picking ? 'pick' : from !== null ? 'node' : 'idle';
+      const t = bar === 'node' ? trace(from) : bar === 'edge' ? { nodes: new Set([edge.from, edge.to]), edges: new Set([edge]) } : null;
 
       nodes.forEach((n, i) => {
-         n.el.classList.toggle('dim', t ? !t.nodes.has(i) : !hit[i]);
-         n.el.setAttribute('aria-pressed', String(i === selected));
+         const chosen = i === from || i === to;
+         n.el.classList.toggle('dim', !chosen && (t ? !t.nodes.has(i) : !hit[i]));
+         n.el.setAttribute('aria-pressed', String(chosen));
       });
       edges.forEach(e => {
          e.el.classList.toggle('dim', t ? !t.edges.has(e) : !(hit[e.from] || hit[e.to]));
          e.el.classList.toggle('traced', t !== null && t.edges.has(e));
+         e.el.classList.toggle('selected', e === edge);
       });
       let any = false;
       drawn.forEach(g => {
@@ -305,25 +395,70 @@
          any = any || match;
          g.el.classList.toggle('d-none', !match);
       });
-      byId('graphEmpty').classList.toggle('d-none', any);
+      const looseShown = showLoose !== null && showLoose.checked ? loose.filter(i => hit[i] || i === from || i === to) : [];
+      const isShown = new Set(looseShown);
+      loose.forEach(i => nodes[i].el.classList.toggle('d-none', !isShown.has(i)));
+      byId('graphUnrelated').classList.toggle('d-none', !looseShown.length);
+      byId('graphEmpty').classList.toggle('d-none', any || looseShown.length > 0);
 
-      byId('graphLegend').classList.toggle('d-none', t !== null);
-      byId('graphSelection').classList.toggle('d-none', t === null);
-      if (t === null) return;
-      const n = nodes[selected], rels = n.out.concat(n.in);
-      byId('graphName').textContent = shown(n);
-      const list = byId('graphRelations');
-      list.textContent = '';
-      const add = text => { const s = document.createElement('span'); s.textContent = text; list.appendChild(s); };
-      rels.slice(0, MAX_LISTED).forEach(e => add(shown(nodes[e.from]) + ' ' + e.type + ' → ' + shown(nodes[e.to])));
-      if (rels.length > MAX_LISTED) add('and ' + (rels.length - MAX_LISTED) + ' more');
-      byId('graphOpen').href = '/element/' + encodeURIComponent(n.id);
-      byId('graphOpen').classList.toggle('d-none', n.missing);
+      document.querySelectorAll('[data-bar]').forEach(b => b.classList.toggle('d-none', b.dataset.bar !== bar));
+      if (bar === 'node') {
+         const n = nodes[from], rels = n.out.concat(n.in), list = byId('graphRelations');
+         byId('graphName').textContent = shown(n);
+         list.textContent = '';
+         const add = text => { const s = document.createElement('span'); s.textContent = text; list.appendChild(s); };
+         rels.slice(0, MAX_LISTED).forEach(e => add(relation(e)));
+         if (rels.length > MAX_LISTED) add('and ' + (rels.length - MAX_LISTED) + ' more');
+         byId('graphOpen').href = '/element/' + encodeURIComponent(n.id);
+         byId('graphOpen').classList.toggle('d-none', n.missing);
+         byId('graphRelate').classList.toggle('d-none', n.missing);
+      } else if (bar === 'pick') {
+         byId('graphPickName').textContent = shown(nodes[from]);
+      } else if (bar === 'pair') {
+         byId('graphFrom').textContent = shown(nodes[from]);
+         byId('graphTo').textContent = shown(nodes[to]);
+         fill(byId('graphAdd'), 'add', from, to);
+         checkType();
+      } else if (bar === 'edge') {
+         byId('graphEdge').textContent = relation(edge);
+         fill(byId('graphRemove'), 'remove', edge.from, edge.to);
+         byId('graphRemove').elements.relationshiptype.value = edge.type;
+      }
    }
 
-   filter.addEventListener('input', () => { selected = null; show(); });
-   byId('graphClear').addEventListener('click', () => { const n = nodes[selected]; selected = null; show(); n.el.focus(); });
-   show();
+   function fill(form, action, f, t) {
+      form.action = '/element/' + encodeURIComponent(nodes[f].id) + '/relationships/' + action;
+      form.elements.target.value = nodes[t].id;
+   }
+
+   // The browser refuses to send a relationship that is already there
+   function checkType() {
+      const type = byId('graphType'), there = nodes[from].out.some(e => e.to === to && e.type === type.value);
+      type.setCustomValidity(there ? 'This relationship already exists' : '');
+   }
+
+   byId('graphType').addEventListener('input', checkType);
+   byId('graphSwap').addEventListener('click', () => select(to, from, null, false));
+   byId('graphRelate').addEventListener('click', () => select(from, null, null, true));
+   document.querySelectorAll('[data-clear]').forEach(b => b.addEventListener('click', () => {
+      const back = edge ? edge.el : nodes[from].el;
+      clear();
+      back.focus();
+   }));
+   filter.addEventListener('input', () => { if (picking || to !== null) show(); else clear(); });
+   if (showLoose !== null) showLoose.addEventListener('change', show);
+
+   // #<itemid>: start with that element selected, e.g. after a change to it
+   let wanted = '';
+   try { wanted = decodeURIComponent(location.hash.slice(1)); } catch (e) {}
+   const start = wanted ? nodes.findIndex(n => n.id === wanted) : -1;
+   if (start >= 0) {
+      if (loose.includes(start)) showLoose.checked = true;
+      select(start, null, null, false);
+      nodes[start].el.scrollIntoView({ block: 'center', inline: 'nearest' });
+   } else {
+      show();
+   }
 })();
 </script>
 {{ end }}

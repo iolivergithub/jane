@@ -17,14 +17,14 @@ func relatedElement(id, name string, rels ...string) structures.Element {
 	return e
 }
 
-// Only elements at either end of a relationship are in the graph, edges point
-// from the element holding the relationship to its target, and a deleted
-// target appears once, as missing.
+// Every element is a node, edges point from the element holding the
+// relationship to its target, a deleted target appears once, as missing, and
+// types in use are suggested besides the conventional ones.
 func TestBuildElementGraph(t *testing.T) {
 	g := buildElementGraph([]structures.Element{
 		relatedElement("h", "host"),
 		relatedElement("x", "unrelated"),
-		relatedElement("v", "vm", "hosted-on", "h", "runs-on", "gone"),
+		relatedElement("v", "vm", "hosted-on", "h", "copy-of", "gone"),
 		relatedElement("w", "vm2", "hosted-on", "gone"),
 	})
 
@@ -32,22 +32,25 @@ func TestBuildElementGraph(t *testing.T) {
 	for _, n := range g.Nodes {
 		names = append(names, n.Name)
 	}
-	if want := []string{"host", "vm", "vm2", "(missing)"}; !reflect.DeepEqual(names, want) {
+	if want := []string{"host", "unrelated", "vm", "vm2", "(missing)"}; !reflect.DeepEqual(names, want) {
 		t.Errorf("nodes = %q, want %q", names, want)
 	}
 	if n := g.Nodes[len(g.Nodes)-1]; !n.Missing || n.ID != "gone" {
 		t.Errorf("last node = %+v, want the missing element", n)
 	}
-	if want := []graphEdge{{1, 0, "hosted-on"}, {1, 3, "runs-on"}, {2, 3, "hosted-on"}}; !reflect.DeepEqual(g.Edges, want) {
+	if want := []graphEdge{{2, 0, "hosted-on"}, {2, 4, "copy-of"}, {3, 4, "hosted-on"}}; !reflect.DeepEqual(g.Edges, want) {
 		t.Errorf("edges = %+v, want %+v", g.Edges, want)
 	}
-	if g.Shown != 3 || g.Total != 4 || g.Unrelated() != 1 {
-		t.Errorf("shown %d of %d, %d unrelated; want 3 of 4, 1 unrelated", g.Shown, g.Total, g.Unrelated())
+	if want := []string{"copy-of", "hosted-on", "runs-on"}; !reflect.DeepEqual(g.Types, want) {
+		t.Errorf("types = %q, want %q", g.Types, want)
+	}
+	if g.Related != 3 || g.Total != 4 || g.Unrelated() != 1 {
+		t.Errorf("related %d of %d, %d unrelated; want 3 of 4, 1 unrelated", g.Related, g.Total, g.Unrelated())
 	}
 }
 
-// The page renders with and without relationships, and names cannot break out
-// of the script.
+// The page renders with and without relationships and elements, and names
+// cannot break out of the script.
 func TestElementGraphPage(t *testing.T) {
 	page := parseTemplates(templateFunctions())["elementgraph.html"]
 	render := func(es ...structures.Element) string {
@@ -67,7 +70,10 @@ func TestElementGraphPage(t *testing.T) {
 	}
 
 	out = render(relatedElement("h", "host"))
-	if !strings.Contains(out, "No element has a relationship") || strings.Contains(out, "graphGroups") {
-		t.Error("without relationships the page should only say so")
+	if !strings.Contains(out, "without relationships (1)") || !strings.Contains(out, "checked>") {
+		t.Error("without relationships the page should show the unrelated elements")
+	}
+	if out = render(); !strings.Contains(out, "No elements defined yet") || strings.Contains(out, "graphGroups") {
+		t.Error("without elements the page should only say so")
 	}
 }

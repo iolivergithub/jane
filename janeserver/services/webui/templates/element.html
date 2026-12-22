@@ -188,7 +188,7 @@
       </div>
 
       <div class="tab-pane fade" id="det-relationships" role="tabpanel">
-         {{/* display only; changed through the REST API (#118) */}}
+         {{/* display only; changed on the elements graph or through the REST API (#118) */}}
          <div class="row g-3">
             <div class="col-lg-6">
                <h6 class="text-body-secondary">This element</h6>
@@ -221,7 +221,7 @@
                {{ else }}<i class="text-body-secondary">No other element relates to this one</i>{{ end }}
             </div>
          </div>
-         <div class="small text-body-secondary mt-2">Relationships are changed through the REST API (<span class="font-monospace">/element/&lt;itemid&gt;/relationships</span>).</div>
+         <div class="small text-body-secondary mt-2">Relationships are changed on the <a href="/elements/graph#{{ .E.ItemID }}">elements graph</a> or through the REST API (<span class="font-monospace">/element/&lt;itemid&gt;/relationships</span>).</div>
       </div>
 
       <div class="tab-pane fade" id="det-profiles" role="tabpanel">
