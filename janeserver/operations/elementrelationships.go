@@ -3,26 +3,32 @@ package operations
 import (
 	"context"
 	"fmt"
-	"slices"
-	"strings"
 
 	"a10/datalayer"
 	"a10/logging"
 	"a10/structures"
 
+	"github.com/iolivergithub/jane/lib/janeapi"
 	"go.mongodb.org/mongo-driver/bson"
 )
 
 // Element relationships (#118). A relationship is stored on its source
 // element as (relationshiptype, itemid); the relationships form a set. They
 // are changed only here: UpdateElement keeps the stored ones. No semantic
-// checks beyond these: both elements exist, the type is known, and an
-// element is not related to itself.
+// checks beyond these: both elements exist, the type is a well-formed name,
+// and an element is not related to itself.
+
+// ValidRelationshipType reports whether name may be a relationship type: any
+// name of letters, digits, _ and -, at most 64 characters (the same as for
+// attestation profiles), so it is safe in the REST API's URLs.
+func ValidRelationshipType(name string) bool {
+	return janeapi.ValidProfileName(name)
+}
 
 // checkRelationship checks a relationship for the element eid.
 func checkRelationship(eid string, rel structures.ElementRelationship) error {
-	if !slices.Contains(structures.RelationshipTypes, rel.RelationshipType) {
-		return fmt.Errorf("%w %q (known: %s)", ErrorRelationshipType, rel.RelationshipType, strings.Join(structures.RelationshipTypes, ", "))
+	if !ValidRelationshipType(rel.RelationshipType) {
+		return fmt.Errorf("%w %q (letters, digits, _ and -, at most 64 characters)", ErrorRelationshipType, rel.RelationshipType)
 	}
 	if rel.ItemID == eid {
 		return ErrorRelationshipSelf

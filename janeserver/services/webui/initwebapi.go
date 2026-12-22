@@ -149,6 +149,9 @@ func setupEditEndpoints(router *echo.Echo) {
 	router.GET(PREFIX+"/new/element", newElement)
 	router.POST(PREFIX+"/new/element", processNewElement)
 
+	router.POST(PREFIX+"/element/:itemid/relationships/add", processAddRelationship)
+	router.POST(PREFIX+"/element/:itemid/relationships/remove", processRemoveRelationship)
+
 	router.GET(PREFIX+"/new/intent", newIntent)
 	router.POST(PREFIX+"/new/intent", processNewIntent)
 
@@ -176,6 +179,7 @@ func setupHomeEndpoints(router *echo.Echo) {
 
 func setUpDisplayEndpoints(router *echo.Echo) {
 	router.GET(PREFIX+"/elements", showElements)
+	router.GET(PREFIX+"/elements/graph", showElementGraph)
 	router.GET(PREFIX+"/element/:itemid", showElement)
 	router.GET(PREFIX+"/element/:itemid/profile/:name", showProfile)
 	router.POST(PREFIX+"/element/:itemid/profile/:name", processProfile)

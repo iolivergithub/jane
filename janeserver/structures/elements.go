@@ -52,13 +52,15 @@ type ElementRelationship struct {
 	ItemID           string `json:"itemid" bson:"itemid" yaml:"itemid"`
 }
 
-// The known relationship types (#118).
+// Conventional relationship types (#118). Any other well-formed name may be
+// used too, see operations.ValidRelationshipType.
 const (
 	RelationshipRunsOn   = "runs-on"   // software runs on the target element
 	RelationshipHostedOn = "hosted-on" // a VM runs on the target element
 )
 
-// RelationshipTypes lists the known relationship types.
+// RelationshipTypes lists the conventional relationship types, offered as
+// suggestions.
 var RelationshipTypes = []string{RelationshipRunsOn, RelationshipHostedOn}
 
 // Endpoint, HostMachine, UEFI, IMA, TPM2 and TPMKey are shared with jp

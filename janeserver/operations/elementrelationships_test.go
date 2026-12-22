@@ -15,8 +15,10 @@ func TestCheckRelationship(t *testing.T) {
 	}{
 		{structures.ElementRelationship{RelationshipType: "hosted-on", ItemID: "host"}, nil},
 		{structures.ElementRelationship{RelationshipType: "runs-on", ItemID: "host"}, nil},
-		{structures.ElementRelationship{RelationshipType: "lives-on", ItemID: "host"}, ErrorRelationshipType},
+		{structures.ElementRelationship{RelationshipType: "instantiation-of", ItemID: "host"}, nil},
 		{structures.ElementRelationship{RelationshipType: "", ItemID: "host"}, ErrorRelationshipType},
+		{structures.ElementRelationship{RelationshipType: "runs on", ItemID: "host"}, ErrorRelationshipType},
+		{structures.ElementRelationship{RelationshipType: "runs/on", ItemID: "host"}, ErrorRelationshipType},
 		{structures.ElementRelationship{RelationshipType: "hosted-on", ItemID: "vm"}, ErrorRelationshipSelf},
 	}
 	for _, c := range cases {

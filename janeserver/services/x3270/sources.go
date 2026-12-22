@@ -156,8 +156,12 @@ func elementDetail(s store, id string) detail {
 		add("(none)")
 	}
 
-	// relationships (#118): read-only here, changed through the REST API
+	// relationships (#118): read-only here, changed through the REST API or the Web UI
 	add(section("Relationships")...)
+	typeWidth := 10
+	for _, r := range e.Relationships {
+		typeWidth = min(max(typeWidth, len(r.RelationshipType)), 24)
+	}
 	for _, r := range e.Relationships {
 		r := r
 		name := r.ItemID
@@ -166,7 +170,7 @@ func elementDetail(s store, id string) detail {
 		} else {
 			name += "  (missing)"
 		}
-		d.add([]string{fmt.Sprintf("%s  %s", fit(r.RelationshipType, 10), name)},
+		d.add([]string{fmt.Sprintf("%s  %s", fit(r.RelationshipType, typeWidth), name)},
 			link{Open: func() detail { return elementDetail(s, r.ItemID) }})
 	}
 	if len(e.Relationships) == 0 {

@@ -46,6 +46,7 @@ func parseTemplates(functions template.FuncMap) map[string]*template.Template {
 	page("live.html")
 
 	page("elements.html", "elementsummarylist.html")
+	page("elementgraph.html")
 	page("element.html", "uefi.html", "txt.html", "ima.html", "tpm2.html", "tpm2key.html",
 		"hostinformation.html", "recordhistory.html", "resultvalue.html")
 

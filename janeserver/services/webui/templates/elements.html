@@ -17,6 +17,10 @@
 
 <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
    <h3 class="mb-0 me-auto">Elements <span class="badge bg-secondary fs-6 align-middle">{{ len . }}</span></h3>
+   <div class="btn-group btn-group-sm" role="group" aria-label="View">
+      <a href="/elements" class="btn btn-primary" aria-current="page">Cards</a>
+      <a href="/elements/graph" class="btn btn-outline-primary">Graph</a>
+   </div>
    <input id="elementFilter" type="search" class="form-control form-control-sm" style="max-width: 18rem"
           placeholder="Filter by name, host, tag, protocol…" aria-label="Filter elements">
    <a href="/new/element" class="btn btn-sm btn-primary"><i class="fa fa-plus me-1"></i>New element</a>
