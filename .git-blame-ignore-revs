@@ -1,0 +1,8 @@
+# SPDX-FileCopyrightText: (C) 2026 Ian Oliver
+# SPDX-License-Identifier: BSD-3-Clause-Clear
+
+# Commits git blame should skip (GitHub does so by itself). Locally:
+#   git config blame.ignoreRevsFile .git-blame-ignore-revs
+
+# SPDX headers in every file, comments only
+e9ae6cf3a1bb7e040957a8c8ead684e24a3ed511
