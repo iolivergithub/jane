@@ -26,5 +26,3 @@ Also:
 - chinmayee: removal of obsolete documentation
 - Gergely Csatari: the original licence file
 - everyone who worked on the original Attestation Engine; see the history of its repository
-
-Much of the code since 2026 was written with Claude, Anthropic's AI model, as the commits record.
