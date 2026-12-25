@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: (C) 2026 Ian Oliver
+// SPDX-License-Identifier: BSD-3-Clause-Clear
+
 package webui
 
 // The session page's parts for parent sessions and profile runs (#130, #132,

@@ -1,3 +1,8 @@
+// SPDX-FileCopyrightText: (C) 2021 Nokia
+// SPDX-FileCopyrightText: (C) 2024 Ian Oliver
+// SPDX-FileContributor: SatriaBagusNurhadianto
+// SPDX-License-Identifier: BSD-3-Clause-Clear
+
 package x3270
 
 import (

@@ -1,3 +1,8 @@
+<!--
+SPDX-FileCopyrightText: (C) 2026 Ian Oliver
+SPDX-License-Identifier: BSD-3-Clause-Clear
+-->
+
 # Installing with dpkg/apt
 
 Jane comes as two Debian packages: **jane** (the attestation engine, for the Jane host) and **tarzan** (the trust agent and the provisioner jp, for each element). This page describes what they install, what installing, upgrading and removing do, and how systemd runs the services afterwards. For a step-by-step first installation see the [Quick start](quickstart.md); for building the packages see [Compiling](compiling.md#building-the-packages).
@@ -73,6 +78,7 @@ The packaged configuration runs as it is: HTTP, no logins, MongoDB and Mosquitto
 | `/usr/share/doc/janeattestationengine/addjaneuser.md` | how to use `addjaneuser` |
 | `/usr/share/doc/janeattestationengine/jp_extract.md` | how to use `jp_extract` |
 | `/usr/share/doc/janeattestationengine/jane-forensics.md` | how to use `jane-forensics` |
+| `/usr/share/doc/janeattestationengine/copyright`, `THIRD-PARTY-LICENSES.txt` | the licence, and the licences of the third-party code in the binaries |
 | `/usr/share/doc/janeattestationengine/skeletons/` | the jp [skeletons](jp.md#skeletons) (example provisioning files), the same as in the tarzan package, for preparing provisioning files on the Jane host (not conffiles) |
 
 **tarzan** (package `tarzantrustagent`)
@@ -82,6 +88,7 @@ The packaged configuration runs as it is: HTTP, no logins, MongoDB and Mosquitto
 | `/opt/jane/tarzan` | the trust agent |
 | `/opt/jane/jp` | the provisioner (see [jp](jp.md)) |
 | `/etc/opt/jane/provisioning.yaml.example` | example provisioning file for jp: copy it and edit the copy (the `full.yaml` skeleton) |
+| `/usr/share/doc/tarzantrustagent/copyright`, `THIRD-PARTY-LICENSES.txt` | the licence, and the licences of the third-party code in the binaries |
 | `/usr/share/doc/tarzantrustagent/skeletons/` | the jp [skeletons](jp.md#skeletons): `full`, `full-vm`, `tpm2-nouefi`, `sysonly`, `windows-tpm2-uefi` (not conffiles) |
 | `/etc/opt/jane/tarzan.env` | environment for tarzan (TPM endorsement password), commented out |
 | `/lib/systemd/system/tarzan.service` | runs tarzan as root |
@@ -102,6 +109,7 @@ Every install and upgrade of jane sets these, so wrong owners left from earlier 
 | `*.crt`, `standardintents.json`, `standardobjects.json` in `/etc/opt/jane` and its subdirectories | `root:jane` | 644 |
 | `/etc/opt/jane/tarzan.env` | `root:root` | 600 |
 | `/etc/opt/jane/provisioning.yaml.example`, `/usr/share/doc/tarzantrustagent/skeletons/*.yaml` | `root:root` | 644 |
+| `/usr/share/doc/janeattestationengine/` and `/usr/share/doc/tarzantrustagent/`: `copyright`, `THIRD-PARTY-LICENSES.txt` | `root:root` | 644 |
 | `/usr/share/doc/janeattestationengine/*.md` (`addjaneuser.md`, `jp_extract.md`, `jane-forensics.md`), `/usr/share/doc/janeattestationengine/skeletons/*.yaml` | `root:root` | 644 |
 | `/var/log/jane` (directory) and its files | `jane:jane` | 750 / 640 |
 | `/lib/systemd/system/jane.service`, `tarzan.service` | `root:root` | 644 |

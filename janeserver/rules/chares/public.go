@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: (C) 2026 Ian Oliver
+// SPDX-License-Identifier: BSD-3-Clause-Clear
+
 // Rules for claims produced by the RATSD protocol's ratsd/chares intent.
 //
 // The body of such a claim is the legacy RATSD token returned by ratsd:

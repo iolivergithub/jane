@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: (C) 2026 Ian Oliver
+# SPDX-License-Identifier: BSD-3-Clause-Clear
+
 # jp provisioning file: full-vm (virtual machine, UEFI, vTPM)
 #
 # A virtual machine with UEFI firmware (OVMF) and a vTPM: as full.yaml, without the EK

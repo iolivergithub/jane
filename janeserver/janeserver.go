@@ -1,3 +1,8 @@
+// SPDX-FileCopyrightText: (C) 2021 Nokia
+// SPDX-FileCopyrightText: (C) 2024 Ian Oliver
+// SPDX-FileContributor: SatriaBagusNurhadianto
+// SPDX-License-Identifier: BSD-3-Clause-Clear
+
 // Attestation Engine A10 JANE, February 2024 onwards.
 // The main package starts the various interfaces: REST, MQTT and links to the database system
 package main

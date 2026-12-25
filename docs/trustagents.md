@@ -1,3 +1,8 @@
+<!--
+SPDX-FileCopyrightText: (C) 2026 Ian Oliver
+SPDX-License-Identifier: BSD-3-Clause-Clear
+-->
+
 # Trust agents
 
 A trust agent runs on an element and answers Jane's requests for evidence. An element lists its trust agents as **endpoints**: a name, a URL and the [protocol](protocols.md) to use, e.g.

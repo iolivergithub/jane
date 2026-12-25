@@ -1,3 +1,8 @@
+<!--
+SPDX-FileCopyrightText: (C) 2026 Ian Oliver
+SPDX-License-Identifier: BSD-3-Clause-Clear
+-->
+
 # tpmopen
 
 Opens a TPM 2.0 from a device string, for jp and tarzan: `""` (the platform

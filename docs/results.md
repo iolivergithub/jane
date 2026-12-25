@@ -1,3 +1,8 @@
+<!--
+SPDX-FileCopyrightText: (C) 2026 Ian Oliver
+SPDX-License-Identifier: BSD-3-Clause-Clear
+-->
+
 # Results
 
 A result is the outcome of running one rule on one claim. Jane stores it in the `results` collection and adds it to the session it was run in.

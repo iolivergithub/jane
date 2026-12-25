@@ -1,3 +1,8 @@
+<!--
+SPDX-FileCopyrightText: (C) 2026 Ian Oliver
+SPDX-License-Identifier: BSD-3-Clause-Clear
+-->
+
 # The provisioning language
 
 A provisioning file is a YAML file, read by [jp](jp.md), that describes one element (a machine) completely:

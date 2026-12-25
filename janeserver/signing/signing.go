@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: (C) 2026 Ian Oliver
+// SPDX-License-Identifier: BSD-3-Clause-Clear
+
 // Package signing produces the footers placed on claims, results and sessions.
 //
 // A footer is {kid, alg, hash, signature}:

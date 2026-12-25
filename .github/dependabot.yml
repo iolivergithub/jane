@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: (C) 2021 Nokia
+# SPDX-FileCopyrightText: (C) 2026 Ian Oliver
+# SPDX-License-Identifier: BSD-3-Clause-Clear
+
 # Dependabot version updates for every Go module in the repository
 # (https://docs.github.com/code-security/dependabot/dependabot-version-updates/configuration-options-for-the-dependabot.yml-file).
 # A module added under lib/ needs its directory added here.

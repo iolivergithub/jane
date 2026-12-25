@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: (C) 2026 Ian Oliver
+# SPDX-License-Identifier: BSD-3-Clause-Clear
+
 # jp provisioning file: tpm2-nouefi (TPM, no UEFI)
 #
 # A board with a TPM but no UEFI firmware, e.g. a Raspberry Pi with a TPM module: the

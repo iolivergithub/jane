@@ -1,3 +1,7 @@
+{{- /*
+SPDX-FileCopyrightText: (C) 2026 Ian Oliver
+SPDX-License-Identifier: BSD-3-Clause-Clear
+*/ -}}
 {{define "title"}}Result {{ .R.RuleName }} · {{end}}{{define "content"}}
 {{ if not .R.ItemID }}
 <div class="alert alert-warning">Result not found. <a href="/results">All results</a></div>

@@ -1,3 +1,7 @@
+{{- /*
+SPDX-FileCopyrightText: (C) 2026 Ian Oliver
+SPDX-License-Identifier: BSD-3-Clause-Clear
+*/ -}}
 {{define "title"}}Session {{ if .S.ItemID }}{{ epochToUTC .S.Timing.Opened }}{{ end }} · {{end}}
 {{define "head"}}{{ if .Tree.Refresh }}<meta http-equiv="refresh" content="{{ .Tree.Refresh }}">{{ end }}{{end}}
 {{define "content"}}

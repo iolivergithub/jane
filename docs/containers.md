@@ -1,3 +1,8 @@
+<!--
+SPDX-FileCopyrightText: (C) 2026 Ian Oliver
+SPDX-License-Identifier: BSD-3-Clause-Clear
+-->
+
 # Containers (quick start)
 
 `etc/dockerfiles/` has two examples for trying Jane out (#93): one image with Jane, MongoDB and Mosquitto, and a file to run that image on Kubernetes with `kubectl apply`. They are a **quick start, not a deployment**: experienced administrators adapt them (separate containers, accounts, TLS, storage). More complete versions may follow later.

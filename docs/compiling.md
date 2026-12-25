@@ -1,3 +1,8 @@
+<!--
+SPDX-FileCopyrightText: (C) 2026 Ian Oliver
+SPDX-License-Identifier: BSD-3-Clause-Clear
+-->
+
 # Compiling
 
 janeserver, tarzan, the provisioner jp, the extractor jp_extract and the forensics tool jane-forensics are separate Go modules in `janeserver/`, `tarzan/`, `provisioner/`, `extractor/` and `forensics/`; they share code through small library modules in `lib/`, each used as `github.com/iolivergithub/jane/lib/<name>` through a `replace` in the users' `go.mod` pointing at `../lib/<name>` (nothing to download or install separately):
@@ -80,6 +85,7 @@ janeserver, jp_extract, jane-forensics, tarzan and jp build for Windows amd64 (#
 
 - `jane_<version>_windows-amd64.zip`: `janeserver.exe`, `addjaneuser` (Python, needs `argon2-cffi` and `pymongo`), `jp_extract.exe` and `jp_extract.md`, `jane-forensics.exe` and `jane-forensics.md`, `config.yaml`, `jane.env`, `REPLACE_ME.crt`/`.key`, `standardintents.json`, `standardobjects.json`, `skeletons\` (the [jp skeletons](jp.md#skeletons)).
 - `tarzan_<version>_windows-amd64.zip`: `tarzan.exe`, `jp.exe`, `provisioning.yaml.example`, `skeletons\` (the [jp skeletons](jp.md#skeletons)), `tarzan.env`.
+- Both contain `LICENSE.txt` and `THIRD-PARTY-LICENSES.txt`.
 
 ## Version and build strings
 

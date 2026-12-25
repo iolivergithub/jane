@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: (C) 2026 Ian Oliver
+SPDX-FileContributor: SatriaBagusNurhadianto
+SPDX-License-Identifier: BSD-3-Clause-Clear
+-->
+
 # Functions
 
 This document lists the intent functions Jane can ask a trust agent to perform, their parameters and what they return. tarzan implements the `tpm2/`, `uefi/`, `ima/`, `txt/` and `sys/` functions (protocol `A10HTTPRESTv2`); ratsd the `ratsd/` ones (protocol `RATSD`). The attest page's **Reference** shows the same, with where each value comes from.

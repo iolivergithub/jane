@@ -1,3 +1,8 @@
+<!--
+SPDX-FileCopyrightText: (C) 2026 Ian Oliver
+SPDX-License-Identifier: BSD-3-Clause-Clear
+-->
+
 # Architecture
 
 A short overview for the curious: what the parts of Jane are, how they fit together, and how the data links up. For using Jane, start with the [Quick start](quickstart.md); the other pages in the [contents](contents.md) cover each part in detail.

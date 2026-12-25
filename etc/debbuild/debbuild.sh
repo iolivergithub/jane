@@ -1,4 +1,7 @@
 #!/bin/sh
+# SPDX-FileCopyrightText: (C) 2026 Ian Oliver
+# SPDX-License-Identifier: BSD-3-Clause-Clear
+
 #
 # Builds the jane and tarzan deb packages for every supported architecture
 # (#116). Run it in ./jane/etc/debbuild. The packages end up in
@@ -124,6 +127,10 @@ for t in $JANE_TARGETS; do
     # the example provisioning files (jp skeletons, #125), as in every distribution
     cp $REPO/provisioner/skeleton/*.yaml $JANEBASE/usr/share/doc/janeattestationengine/skeletons/
 
+    # the licence and the notices of the code in the binaries
+    cp $REPO/LICENSE $JANEBASE/usr/share/doc/janeattestationengine/copyright
+    cp $REPO/THIRD-PARTY-LICENSES.txt $JANEBASE/usr/share/doc/janeattestationengine/THIRD-PARTY-LICENSES.txt
+
     cp config.yaml $JANEBASE/etc/opt/jane/config.yaml
     cp REPLACE_ME.key $JANEBASE/etc/opt/jane/REPLACE_ME.key
     cp REPLACE_ME.crt $JANEBASE/etc/opt/jane/REPLACE_ME.crt
@@ -142,6 +149,7 @@ for t in $JANE_TARGETS; do
     chmod 640 $JANEBASE/etc/opt/jane/config.yaml $JANEBASE/etc/opt/jane/REPLACE_ME.key $JANEBASE/etc/opt/jane/jane.env
     chmod 644 $JANEBASE/etc/opt/jane/REPLACE_ME.crt $JANEBASE/etc/opt/jane/standardintents.json $JANEBASE/etc/opt/jane/standardobjects.json
     chmod 644 $JANEBASE/lib/systemd/system/jane.service $JANEBASE/usr/share/doc/janeattestationengine/*.md \
+        $JANEBASE/usr/share/doc/janeattestationengine/copyright $JANEBASE/usr/share/doc/janeattestationengine/THIRD-PARTY-LICENSES.txt \
         $JANEBASE/usr/share/doc/janeattestationengine/skeletons/*.yaml
 
     control control_jane_base "$t" $JANEBASE/DEBIAN/control
@@ -169,11 +177,15 @@ for t in $TARZAN_TARGETS; do
     cp $REPO/provisioner/skeleton/full.yaml $TARZANBASE/etc/opt/jane/provisioning.yaml.example
     cp $REPO/provisioner/skeleton/*.yaml $TARZANBASE/usr/share/doc/tarzantrustagent/skeletons/
     cp tarzan.env $TARZANBASE/etc/opt/jane/tarzan.env
+    # the licence and the notices of the code in the binaries
+    cp $REPO/LICENSE $TARZANBASE/usr/share/doc/tarzantrustagent/copyright
+    cp $REPO/THIRD-PARTY-LICENSES.txt $TARZANBASE/usr/share/doc/tarzantrustagent/THIRD-PARTY-LICENSES.txt
 
     chmod 755 $TARZANBASE/opt/jane/tarzan $TARZANBASE/opt/jane/jp
     chmod 600 $TARZANBASE/etc/opt/jane/tarzan.env
     chmod 644 $TARZANBASE/etc/opt/jane/provisioning.yaml.example $TARZANBASE/usr/share/doc/tarzantrustagent/skeletons/*.yaml
-    chmod 644 $TARZANBASE/lib/systemd/system/tarzan.service
+    chmod 644 $TARZANBASE/lib/systemd/system/tarzan.service \
+        $TARZANBASE/usr/share/doc/tarzantrustagent/copyright $TARZANBASE/usr/share/doc/tarzantrustagent/THIRD-PARTY-LICENSES.txt
 
     control control_tarzan_base "$t" $TARZANBASE/DEBIAN/control
     maintainer $TARZANBASE tarzan
@@ -202,6 +214,8 @@ cp $REPO/docs/jane-forensics.md $WINJANE/jane-forensics.md
 cp config.yaml jane.env REPLACE_ME.crt REPLACE_ME.key $WINJANE/
 cp ../standardintents/standardintents.json ../standardobjects/standardobjects.json $WINJANE/
 cp windows/jane-WINDOWS.txt $WINJANE/WINDOWS.txt
+cp $REPO/LICENSE $WINJANE/LICENSE.txt
+cp $REPO/THIRD-PARTY-LICENSES.txt $WINJANE/
 mkdir -p $WINJANE/skeletons
 cp $REPO/provisioner/skeleton/*.yaml $WINJANE/skeletons/
 
@@ -213,6 +227,8 @@ cp $REPO/provisioner/skeleton/full.yaml $WINTARZAN/provisioning.yaml.example
 mkdir -p $WINTARZAN/skeletons
 cp $REPO/provisioner/skeleton/*.yaml $WINTARZAN/skeletons/
 cp windows/tarzan-WINDOWS.txt $WINTARZAN/WINDOWS.txt
+cp $REPO/LICENSE $WINTARZAN/LICENSE.txt
+cp $REPO/THIRD-PARTY-LICENSES.txt $WINTARZAN/
 
 # zip with Python's standard library, so no zip tool is needed
 (cd $WINJANE && python3 -m zipfile -c $TMPBASE/jane_${VERSIONNUMBERCONTROL}_windows-amd64.zip *)

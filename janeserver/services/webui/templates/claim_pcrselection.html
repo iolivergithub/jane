@@ -1,3 +1,7 @@
+{{- /*
+SPDX-FileCopyrightText: (C) 2026 Ian Oliver
+SPDX-License-Identifier: BSD-3-Clause-Clear
+*/ -}}
 {{define "claim_pcrselection.html"}}
 {{/* the PCRs a quote covers, with their names; given (dict "Scheme" <element's tpm2.pcrnaming> "Selection" <intent's pcrSelection>) (#101) */}}
 {{ $scheme := .Scheme }}{{ $sv := pcrscheme $scheme }}

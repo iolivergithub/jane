@@ -1,3 +1,7 @@
+{{- /*
+SPDX-FileCopyrightText: (C) 2026 Ian Oliver
+SPDX-License-Identifier: BSD-3-Clause-Clear
+*/ -}}
 {{define "title"}}Intent {{ .I.Name }} · {{end}}{{define "content"}}
 {{ if not .I.ItemID }}
 <div class="alert alert-warning">Intent not found. <a href="/intents">All intents</a></div>

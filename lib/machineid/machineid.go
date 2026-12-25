@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: (C) 2026 Ian Oliver
+// SPDX-License-Identifier: BSD-3-Clause-Clear
+
 // Package machineid reads the host's machine ID, the same way in jp, which
 // records it on the element (host.machineid), and in tarzan, which reports it
 // in sys/info claims, so the sys_machineID rules compare like with like.

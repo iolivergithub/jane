@@ -1,3 +1,8 @@
+<!--
+SPDX-FileCopyrightText: (C) 2026 Ian Oliver
+SPDX-License-Identifier: BSD-3-Clause-Clear
+-->
+
 # addjaneuser
 
 Adds a user to Jane, sets a new password for an existing one, or makes or revokes a user's REST API key. Users with passwords are needed when the Web UI login (`auth: web: true`) or x3270 logon (`auth: x3270: true`) is enabled in `config.yaml`; users with API keys when the REST API requires one (`auth: rest: true`). See [docs/authentication.md](../../docs/authentication.md).

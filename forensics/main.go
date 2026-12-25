@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: (C) 2026 Ian Oliver
+// SPDX-License-Identifier: BSD-3-Clause-Clear
+
 // Command jane-forensics reads one element's history from Jane's REST API and
 // writes it as a single, self-contained HTML timeline: the element, its
 // expected values, the intents it used, its claims, results, sessions and log

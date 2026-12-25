@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: (C) 2026 Ian Oliver
+# SPDX-License-Identifier: BSD-3-Clause-Clear
+
 #A Sample Provisioning File
 
 attestationserver: http://127.0.0.1:8520

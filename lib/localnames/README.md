@@ -1,3 +1,8 @@
+<!--
+SPDX-FileCopyrightText: (C) 2026 Ian Oliver
+SPDX-License-Identifier: BSD-3-Clause-Clear
+-->
+
 # localnames
 
 Multicast DNS for host names ending in `.local`, for janeserver and jp (#127).

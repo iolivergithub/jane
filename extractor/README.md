@@ -1,3 +1,8 @@
+<!--
+SPDX-FileCopyrightText: (C) 2026 Ian Oliver
+SPDX-License-Identifier: BSD-3-Clause-Clear
+-->
+
 # jp_extract — Jane element extractor (Go)
 
 User documentation: [docs/jp_extract.md](../docs/jp_extract.md).

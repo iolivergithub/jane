@@ -1,8 +1,20 @@
+<!--
+SPDX-FileCopyrightText: (C) 2026 Ian Oliver
+SPDX-License-Identifier: BSD-3-Clause-Clear
+-->
+
 # Changelog
 
 All notable changes to Jane are listed here, newest first. Days with several
 commits are grouped into a single entry. Versions before 1.0 are assigned
 retrospectively.
+
+## [1.7.6] – 2026-12-25
+A licensing release: copyright notices and licences. No code or behaviour changes.
+- **SPDX headers.** Every file states its copyright holders and licence (`BSD-3-Clause-Clear`) at the top, or in `REUSE.toml` if it cannot carry a header. Files from the Nokia Attestation Engine name Nokia, and contributors are named in the files containing their work; see `AUTHORS.md`. `reuse lint` checks it.
+- **Nokia's copyright notice is back in `LICENSE`** and on the About page, as the Clear BSD License requires.
+- **Licences shipped with the binaries.** The debs (`/usr/share/doc/<package>/copyright`), the Windows zips and the container image contain Jane's licence and `THIRD-PARTY-LICENSES.txt`, the licences of the Go standard library and modules in the binaries.
+- `.git-blame-ignore-revs` keeps the header commit out of `git blame`.
 
 ## [1.7.5] – 2026-12-22
 A minor feature release: the elements graph in the Web UI, and free relationship types. Stored items unchanged.

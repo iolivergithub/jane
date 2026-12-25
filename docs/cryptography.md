@@ -1,3 +1,8 @@
+<!--
+SPDX-FileCopyrightText: (C) 2026 Ian Oliver
+SPDX-License-Identifier: BSD-3-Clause-Clear
+-->
+
 # Cryptography
 
 This page lists every cryptographic algorithm Jane, tarzan, jp and the other tools use, what each is used for, and where Jane stands on post-quantum cryptography (PQC). It describes 1.7.1.

@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: (C) 2026 Ian Oliver
+# SPDX-License-Identifier: BSD-3-Clause-Clear
+
 # Jane, MongoDB and Mosquitto in one container: a QUICK START for trying Jane
 # out (#93). NOT HARDENED: everything runs as root in one container, no TLS,
 # anonymous MQTT, the development certificate, MongoDB without an account, and
@@ -35,6 +38,9 @@ COPY etc/dockerfiles/mosquitto.conf /etc/opt/jane/mosquitto.conf
 COPY etc/dockerfiles/start.sh /opt/jane/start.sh
 # the example provisioning files (jp skeletons), as in the deb
 COPY provisioner/skeleton/ /usr/share/doc/janeattestationengine/skeletons/
+# the licence and the notices of the code in janeserver
+COPY LICENSE /usr/share/doc/janeattestationengine/copyright
+COPY THIRD-PARTY-LICENSES.txt /usr/share/doc/janeattestationengine/THIRD-PARTY-LICENSES.txt
 RUN chmod 755 /opt/jane/janeserver /opt/jane/addjaneuser /opt/jane/start.sh \
  && chmod 644 /usr/share/doc/janeattestationengine/skeletons/*.yaml \
  && mkdir -p /var/log/jane

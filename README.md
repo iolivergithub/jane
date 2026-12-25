@@ -1,3 +1,8 @@
+<!--
+SPDX-FileCopyrightText: (C) 2026 Ian Oliver
+SPDX-License-Identifier: BSD-3-Clause-Clear
+-->
+
 # JANE - Attestation Engine
 
 This is the source for the Jane Attestation Engine, a fork and major rewrite of the former A10 Nokia Attestation Engine.

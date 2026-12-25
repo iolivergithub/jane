@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: (C) 2026 Ian Oliver
+// SPDX-License-Identifier: BSD-3-Clause-Clear
+
 // Package janeapi holds what jp and Jane must agree on over Jane's REST API:
 // the parts of an element jp writes (endpoints, TPM 2.0 keys, host, UEFI and
 // IMA sections, attestation profiles), and the formats of profile names and

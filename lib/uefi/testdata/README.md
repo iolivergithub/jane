@@ -1,3 +1,8 @@
+<!--
+SPDX-FileCopyrightText: (C) 2026 Ian Oliver
+SPDX-License-Identifier: BSD-3-Clause-Clear
+-->
+
 # Test data
 
 `cos-85-amd-sev.bin` is a TCG crypto-agile event log (SHA-1 and SHA-256 banks)

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: (C) 2026 Ian Oliver
+// SPDX-License-Identifier: BSD-3-Clause-Clear
+
 // Package eat is the EAT service: attestation result tokens (EAR, draft-ietf-rats-ear) for
 // closed sessions, signed with a key of its own. It is a front end like the REST API, the Web UI
 // and x3270, on its own port, and shares no handlers with them. It only reads from Jane's core and

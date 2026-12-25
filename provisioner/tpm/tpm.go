@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: (C) 2026 Ian Oliver
+// SPDX-License-Identifier: BSD-3-Clause-Clear
+
 // Package tpm provisions a TPM 2.0 natively through go-tpm, replacing the
 // tpm2-tools commands the provisioner used to run (tpm2_evictcontrol,
 // tpm2_createek, tpm2_createak and tpm2_getcap).

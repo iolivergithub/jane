@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: (C) 2026 Ian Oliver
+// SPDX-License-Identifier: BSD-3-Clause-Clear
+
 // Package uefirules checks UEFI variables in a uefi/efivars claim against an expected value.
 //
 // There is one rule per variable, named UEFI_<variable>. All of them read the same

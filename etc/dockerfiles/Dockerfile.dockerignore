@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: (C) 2026 Ian Oliver
+# SPDX-License-Identifier: BSD-3-Clause-Clear
+
 # Build context for etc/dockerfiles/Dockerfile (BuildKit reads
 # <Dockerfile>.dockerignore): only the files the image copies.
 *
@@ -11,3 +14,5 @@
 !etc/dockerfiles/mosquitto.conf
 !etc/dockerfiles/start.sh
 !provisioner/skeleton/*.yaml
+!LICENSE
+!THIRD-PARTY-LICENSES.txt

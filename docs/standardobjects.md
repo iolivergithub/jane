@@ -1,3 +1,8 @@
+<!--
+SPDX-FileCopyrightText: (C) 2026 Ian Oliver
+SPDX-License-Identifier: BSD-3-Clause-Clear
+-->
+
 # Standard opaque objects
 
 Opaque objects are values Jane can explain wherever it shows them: a `value` (for example a hash, a GUID or a vendor ID) with a `type`, a short and a long description. The Web UI looks values up in the opaque objects (for example in PCR claims) and shows their descriptions.

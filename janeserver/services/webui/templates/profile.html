@@ -1,3 +1,7 @@
+{{- /*
+SPDX-FileCopyrightText: (C) 2026 Ian Oliver
+SPDX-License-Identifier: BSD-3-Clause-Clear
+*/ -}}
 {{define "title"}}Profile {{ .Name }} · {{ .E.Name }} · {{end}}{{define "content"}}
 {{ if not .Found }}
 <div class="alert alert-warning">Attestation profile <b>{{ .Name }}</b> not found{{ if .E.ItemID }} on element <a href="/element/{{ .E.ItemID }}">{{ .E.Name }}</a>{{ end }}.</div>

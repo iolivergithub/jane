@@ -1,3 +1,8 @@
+<!--
+SPDX-FileCopyrightText: (C) 2026 Ian Oliver
+SPDX-License-Identifier: BSD-3-Clause-Clear
+-->
+
 # Jane documentation
 
 Jane is a remote attestation engine: it holds known-good values for machines (elements), asks their trust agents for evidence, and checks it with rules. tarzan is its trust agent, jp registers and attests an element, addjaneuser manages Jane's users.

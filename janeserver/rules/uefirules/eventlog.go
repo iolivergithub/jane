@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: (C) 2026 Ian Oliver
+// SPDX-License-Identifier: BSD-3-Clause-Clear
+
 package uefirules
 
 // Rules on the measured UEFI state in a uefi/eventlog claim (#134): what the

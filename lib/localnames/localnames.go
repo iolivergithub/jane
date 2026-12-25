@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: (C) 2026 Ian Oliver
+// SPDX-License-Identifier: BSD-3-Clause-Clear
+
 // Package localnames lets Jane and jp reach hosts named <name>.local (#127).
 //
 // The binaries are built without cgo, so they use Go's own resolver, which

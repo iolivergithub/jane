@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: (C) 2026 Ian Oliver
+// SPDX-License-Identifier: BSD-3-Clause-Clear
+
 // Package auth provides authentication (who are you?) and authorisation (may you do this?)
 // for Jane's Echo-based services.
 //

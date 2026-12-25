@@ -1,3 +1,8 @@
+<!--
+SPDX-FileCopyrightText: (C) 2026 Ian Oliver
+SPDX-License-Identifier: BSD-3-Clause-Clear
+-->
+
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400"><defs>
  <radialGradient id="bg" cx="50%" cy="40%" r="60%"><stop offset="0" stop-color="#fbf5e8"/><stop offset="1" stop-color="#e9dcc0"/></radialGradient>
  <linearGradient id="ring" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2e6236"/><stop offset="1" stop-color="#1b3d21"/></linearGradient>

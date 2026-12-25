@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: (C) 2026 Ian Oliver
+# SPDX-License-Identifier: BSD-3-Clause-Clear
+
 # Jane all-in-one (Jane, MongoDB, Mosquitto) on Kubernetes: a QUICK START,
 # for kubectl apply -f etc/dockerfiles/jane-k8s.yaml (#93).
 #

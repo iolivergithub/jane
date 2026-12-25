@@ -1,4 +1,7 @@
 #!/bin/sh
+# SPDX-FileCopyrightText: (C) 2026 Ian Oliver
+# SPDX-License-Identifier: BSD-3-Clause-Clear
+
 # makepdf.sh — build the whole Jane documentation as one PDF, via pandoc and
 # LaTeX (XeLaTeX) with the Eisvogel template.
 #
