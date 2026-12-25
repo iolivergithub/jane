@@ -9,7 +9,8 @@ All notable changes to Jane are listed here, newest first. Days with several
 commits are grouped into a single entry. Versions before 1.0 are assigned
 retrospectively.
 
-## [Unreleased]
+## [1.7.7] – 2026-12-25
+A security patch release: dependency updates only. No code or behaviour changes in Jane itself.
 - **Security: dependencies.** Dependabot's open updates, merged together so every module builds, and the same fixes where Dependabot had no pull request:
   - golang.org/x/net 0.65.0 in `lib/localnames`, jp (was 0.63.0), tarzan (was 0.62.0) and janeserver (#178, #184): excessive CPU use on long host names and on many HTTP/2 trailers (CVE-2026-97044, CVE-2026-97047; fixed in 0.64.0).
   - github.com/klauspost/compress 1.20.2 in janeserver and jp_extract (was 1.20.1; #175, #176): a crafted zstd frame crashes the decoder (CVE-2026-116591).
