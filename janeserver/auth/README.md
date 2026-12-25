@@ -1,3 +1,8 @@
+<!--
+SPDX-FileCopyrightText: (C) 2026 Ian Oliver
+SPDX-License-Identifier: BSD-3-Clause-Clear
+-->
+
 # auth
 
 Authentication and authorisation for Jane's Web UI, REST API and x3270 interface. User documentation: [docs/authentication.md](../../docs/authentication.md).

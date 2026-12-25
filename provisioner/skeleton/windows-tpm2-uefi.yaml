@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: (C) 2026 Ian Oliver
+# SPDX-License-Identifier: BSD-3-Clause-Clear
+
 # jp provisioning file: windows-tpm2-uefi (Windows, UEFI, TPM 2.0)
 #
 # A Windows machine with UEFI firmware and a TPM 2.0, with tarzan for Windows (TPM

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: (C) 2026 Ian Oliver
+// SPDX-License-Identifier: BSD-3-Clause-Clear
+
 package tpm2
 
 // tpmCommandNames are the TCG names of the TPM commands (TPM_CC), from TPM 2.0

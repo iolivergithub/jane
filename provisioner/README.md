@@ -1,3 +1,8 @@
+<!--
+SPDX-FileCopyrightText: (C) 2026 Ian Oliver
+SPDX-License-Identifier: BSD-3-Clause-Clear
+-->
+
 # jp — Jane element provisioner (Go)
 
 User documentation: [docs/jp.md](../docs/jp.md) (modes, flags, when to use them). This README covers the provisioning file format in detail and the implementation.

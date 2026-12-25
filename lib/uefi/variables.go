@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: (C) 2026 Ian Oliver
+// SPDX-License-Identifier: BSD-3-Clause-Clear
+
 // Package uefi holds what janeserver and jp must agree on about UEFI: the
 // variables the UEFI_<name> rules check and how their values are written in
 // an expected value, and the measured UEFI state in an event log that the

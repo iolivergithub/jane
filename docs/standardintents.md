@@ -1,3 +1,8 @@
+<!--
+SPDX-FileCopyrightText: (C) 2026 Ian Oliver
+SPDX-License-Identifier: BSD-3-Clause-Clear
+-->
+
 # Standard Intents
 
 The standard intents are a set of intents which are common across all installations and express typical scenarios. The file https://github.com/iolivergithub/jane/blob/main/etc/standardintents/standardintents.json contains a standard list of common intents and instructions on loading these are on [intents](intents.md) page.

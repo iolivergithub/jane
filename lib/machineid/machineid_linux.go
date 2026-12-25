@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: (C) 2026 Ian Oliver
+// SPDX-License-Identifier: BSD-3-Clause-Clear
+
 //go:build linux
 
 package machineid

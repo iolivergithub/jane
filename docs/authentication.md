@@ -1,3 +1,8 @@
+<!--
+SPDX-FileCopyrightText: (C) 2026 Ian Oliver
+SPDX-License-Identifier: BSD-3-Clause-Clear
+-->
+
 # Authentication
 
 Jane can require authentication for each of its four interfaces separately: a login with username and password for the Web UI and the x3270 terminal interface, and an **API key** for the REST API (since 1.5.5) and the [EAT service](eat.md) (since 1.7.3). All four use the same users, held in Jane's MongoDB database. With no `auth:` section in `config.yaml`, nothing asks for a login.

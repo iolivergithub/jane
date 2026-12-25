@@ -1,3 +1,8 @@
+<!--
+SPDX-FileCopyrightText: (C) 2026 Ian Oliver
+SPDX-License-Identifier: BSD-3-Clause-Clear
+-->
+
 # Intent
 
 An intent is a description of an operation that is made against an attestable element. The term intent is used as not all attestable elements may be capable of performing the operations either due to their own functionality or outside effects such as network or element availability.

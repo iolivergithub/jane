@@ -1,4 +1,7 @@
 #!/bin/sh
+# SPDX-FileCopyrightText: (C) 2021 Nokia
+# SPDX-License-Identifier: BSD-3-Clause-Clear
+
 
 echo "Gets"
 curl -X GET http://127.0.0.1:8520/elements

@@ -1,4 +1,7 @@
 #!/bin/sh
+# SPDX-FileCopyrightText: (C) 2026 Ian Oliver
+# SPDX-License-Identifier: BSD-3-Clause-Clear
+
 # postrm for the jane package: lets dpkg-maintscript-helper undo the conffile
 # retirement if an upgrade is aborted (see preinst, #96).
 set -e

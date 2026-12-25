@@ -1,3 +1,8 @@
+<!--
+SPDX-FileCopyrightText: (C) 2026 Ian Oliver
+SPDX-License-Identifier: BSD-3-Clause-Clear
+-->
+
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1260 680" width="1260" height="680" role="img" aria-label="Class diagram of Jane's data model">
 <title>Jane: data model</title>
 <style>

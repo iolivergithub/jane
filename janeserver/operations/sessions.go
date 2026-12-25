@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: (C) 2021 Nokia
+// SPDX-FileCopyrightText: (C) 2024 Ian Oliver
+// SPDX-License-Identifier: BSD-3-Clause-Clear
+
 // This package contains the operations for managing elements in a system
 // It provides
 package operations

@@ -1,3 +1,8 @@
+<!--
+SPDX-FileCopyrightText: (C) 2026 Ian Oliver
+SPDX-License-Identifier: BSD-3-Clause-Clear
+-->
+
 # Claims
 
 A claim is what a trust agent returned for one intent on one element, together with everything needed to understand it later. Jane makes one claim per attestation request, stores it in the `claims` collection, adds it to the request's session, and never changes it.

@@ -1,4 +1,7 @@
 #!/bin/sh 
+# SPDX-FileCopyrightText: (C) 2021 Nokia
+# SPDX-License-Identifier: BSD-3-Clause-Clear
+
 
 #work laptop and tpm2/quote policy
 echo Element details...

@@ -1,3 +1,8 @@
+<!--
+SPDX-FileCopyrightText: (C) 2026 Ian Oliver
+SPDX-License-Identifier: BSD-3-Clause-Clear
+-->
+
 # Register names
 
 Jane has built-in names and descriptions for measurement registers (#101, since 1.5.6): TPM PCRs under several naming schemes, and the registers of confidential computing platforms. They are shown wherever Jane shows a PCR, so that a reader sees what a register means. The data is compiled into janeserver (`janeserver/registernames/registernames.json`); there is no database collection and nothing to download.

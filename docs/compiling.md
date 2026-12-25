@@ -1,3 +1,8 @@
+<!--
+SPDX-FileCopyrightText: (C) 2026 Ian Oliver
+SPDX-License-Identifier: BSD-3-Clause-Clear
+-->
+
 # Compiling
 
 janeserver, tarzan, the provisioner jp, the extractor jp_extract and the forensics tool jane-forensics are separate Go modules in `janeserver/`, `tarzan/`, `provisioner/`, `extractor/` and `forensics/`; they share code through small library modules in `lib/`, each used as `github.com/iolivergithub/jane/lib/<name>` through a `replace` in the users' `go.mod` pointing at `../lib/<name>` (nothing to download or install separately):

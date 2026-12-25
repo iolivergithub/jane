@@ -1,3 +1,8 @@
+<!--
+SPDX-FileCopyrightText: (C) 2026 Ian Oliver
+SPDX-License-Identifier: BSD-3-Clause-Clear
+-->
+
 # jp, the provisioner
 
 jp runs on each element (machine to be attested). It registers the machine with Jane, provisions its TPM keys, records the machine's expected values, and attests it. Everything jp does is described by a **provisioning file** (YAML); the tarzan package installs an example as `/etc/opt/jane/provisioning.yaml.example` and four [skeletons](#skeletons) to start from.

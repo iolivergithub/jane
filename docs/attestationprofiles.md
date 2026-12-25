@@ -1,3 +1,8 @@
+<!--
+SPDX-FileCopyrightText: (C) 2026 Ian Oliver
+SPDX-License-Identifier: BSD-3-Clause-Clear
+-->
+
 # Attestation profiles
 
 Since 1.6. An **attestation profile** is a named list of attestation instructions stored on an element: which intents to attest, through which endpoint, which rules to run on each claim, and which related elements to go on to attest (**follow**). Jane can run a profile on request — from `jp remoteattest`, the REST API or the Web UI — and records each run in a session.

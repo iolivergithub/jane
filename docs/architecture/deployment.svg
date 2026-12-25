@@ -1,3 +1,8 @@
+<!--
+SPDX-FileCopyrightText: (C) 2026 Ian Oliver
+SPDX-License-Identifier: BSD-3-Clause-Clear
+-->
+
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1262 1075" width="1262" height="1075" role="img" aria-label="Deployment and component diagram of Jane">
 <title>Jane: deployment and components</title>
 <style>

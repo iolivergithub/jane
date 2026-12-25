@@ -1,3 +1,8 @@
+<!--
+SPDX-FileCopyrightText: (C) 2026 Ian Oliver
+SPDX-License-Identifier: BSD-3-Clause-Clear
+-->
+
 # Signing
 
 Jane signs every claim, result and session it stores, so that tampering with them later can be detected. The signature goes in the item's **footer**:

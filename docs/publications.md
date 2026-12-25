@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: (C) 2021 Nokia
+SPDX-FileCopyrightText: (C) 2024 Ian Oliver
+SPDX-License-Identifier: BSD-3-Clause-Clear
+-->
+
 # Publications
 
 This section contains a list of publications and presentations where this attestation engine has been used, published and presented.

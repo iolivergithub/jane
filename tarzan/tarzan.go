@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: (C) 2021 Nokia
+// SPDX-FileCopyrightText: (C) 2024 Ian Oliver
+// SPDX-License-Identifier: BSD-3-Clause-Clear
+
 // The main package starts the various interfaces: REST, MQTT and links to the database system
 package main
 

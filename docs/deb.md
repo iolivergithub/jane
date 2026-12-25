@@ -1,3 +1,8 @@
+<!--
+SPDX-FileCopyrightText: (C) 2026 Ian Oliver
+SPDX-License-Identifier: BSD-3-Clause-Clear
+-->
+
 # Installing with dpkg/apt
 
 Jane comes as two Debian packages: **jane** (the attestation engine, for the Jane host) and **tarzan** (the trust agent and the provisioner jp, for each element). This page describes what they install, what installing, upgrading and removing do, and how systemd runs the services afterwards. For a step-by-step first installation see the [Quick start](quickstart.md); for building the packages see [Compiling](compiling.md#building-the-packages).

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: (C) 2026 Ian Oliver
+// SPDX-License-Identifier: BSD-3-Clause-Clear
+
 // Command jp is the Jane element provisioner: it registers this machine as
 // an element with a Jane attestation server and, optionally, provisions the
 // TPM and records expected values; it can then attest the element.

@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: (C) 2026 Ian Oliver
+# SPDX-License-Identifier: BSD-3-Clause-Clear
+
 # jp provisioning file: sysonly (no TPM)
 #
 # A machine without a TPM: only the trust agent's system information (machine ID,

@@ -1,3 +1,8 @@
+<!--
+SPDX-FileCopyrightText: (C) 2026 Ian Oliver
+SPDX-License-Identifier: BSD-3-Clause-Clear
+-->
+
 # Protocols
 
 A protocol is how Jane talks to a trust agent. Each element endpoint names one (`endpoints: <name>: protocol:`), and the protocol decides which intent functions it can carry and how. The Web UI's **Protocols** page lists the registered ones.

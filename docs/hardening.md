@@ -1,3 +1,8 @@
+<!--
+SPDX-FileCopyrightText: (C) 2026 Ian Oliver
+SPDX-License-Identifier: BSD-3-Clause-Clear
+-->
+
 # Hardening
 
 The [Quick start](quickstart.md) leaves Jane open: HTTP everywhere, no logins, anonymous database and broker, a **temporary example TLS key and certificate** that are published on GitHub (and the certificate expired), and a signing key that changes at every restart. This page closes those one at a time. The steps are independent: do the ones that matter for your setup, in any order, and check each before moving on.

@@ -1,3 +1,8 @@
+{{- /*
+SPDX-FileCopyrightText: (C) 2021 Nokia
+SPDX-FileCopyrightText: (C) 2024 Ian Oliver
+SPDX-License-Identifier: BSD-3-Clause-Clear
+*/ -}}
 {{define "claim_tpm2pcrs.html"}}
 {{/* given (dict "Body" <claim body> "Scheme" <element's tpm2.pcrnaming>) (#101) */}}
 {{ $scheme := .Scheme }}{{ $sv := pcrscheme $scheme }}

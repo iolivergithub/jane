@@ -1,4 +1,7 @@
 #!/bin/sh
+# SPDX-FileCopyrightText: (C) 2026 Ian Oliver
+# SPDX-License-Identifier: BSD-3-Clause-Clear
+
 # Starts MongoDB and Mosquitto in the background, waits for MongoDB, then runs
 # janeserver in the foreground, so that the container stops when Jane does
 # (#93). Quick start only: see docs/containers.md.

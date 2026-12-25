@@ -1,3 +1,8 @@
+<!--
+SPDX-FileCopyrightText: (C) 2026 Ian Oliver
+SPDX-License-Identifier: BSD-3-Clause-Clear
+-->
+
 # Rules
 
 A rule checks one claim and gives a result: pass (`0`) or fail (`9001`), or one of the error values below. Rules are built into Jane; the Web UI's **Rules** page lists the registered ones, and the attest page's **Reference** has the same information as this page.

@@ -1,3 +1,8 @@
+<!--
+SPDX-FileCopyrightText: (C) 2026 Ian Oliver
+SPDX-License-Identifier: BSD-3-Clause-Clear
+-->
+
 # Authors and contributors
 
 Jane is a fork of Nokia's [Attestation Engine](https://github.com/nokia/AttestationEngine), rewritten and maintained by Ian Oliver.

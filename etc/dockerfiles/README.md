@@ -1,3 +1,8 @@
+<!--
+SPDX-FileCopyrightText: (C) 2026 Ian Oliver
+SPDX-License-Identifier: BSD-3-Clause-Clear
+-->
+
 # Example container files (quick start)
 
 Jane, MongoDB and Mosquitto in one image, and a file to run it on Kubernetes

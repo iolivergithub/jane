@@ -1,3 +1,8 @@
+<!--
+SPDX-FileCopyrightText: (C) 2026 Ian Oliver
+SPDX-License-Identifier: BSD-3-Clause-Clear
+-->
+
 # jp_extract, the element extractor
 
 `jp_extract` copies one element out of Jane's database, with everything that belongs to it, into a single JSON file. With `--delete` it then removes those items from Jane. It is the only way to delete an element's history: Jane itself deletes nothing, because deleting could disrupt digital forensics.

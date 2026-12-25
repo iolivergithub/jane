@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: (C) 2021 Nokia
+SPDX-FileCopyrightText: (C) 2024 Ian Oliver
+SPDX-License-Identifier: BSD-3-Clause-Clear
+-->
+
 # Expected Values
 
 An expected value holds the "known good" values a rule compares a claim with. It links one element, one intent and one endpoint of the element.

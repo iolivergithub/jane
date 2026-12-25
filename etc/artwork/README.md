@@ -1,3 +1,8 @@
+<!--
+SPDX-FileCopyrightText: (C) 2026 Ian Oliver
+SPDX-License-Identifier: BSD-3-Clause-Clear
+-->
+
 # Jane artwork
 
 Original artwork made for Jane (October 2026). It is not derived from any stock art, photograph or font, and is covered by the same licence as the rest of this repository.

@@ -1,3 +1,8 @@
+<!--
+SPDX-FileCopyrightText: (C) 2026 Ian Oliver
+SPDX-License-Identifier: BSD-3-Clause-Clear
+-->
+
 # Getting started
 
 A tour of Jane's Web UI, using the element registered in the [Quick start](quickstart.md). It assumes Jane, MongoDB, Mosquitto and tarzan are running, the standard intents are loaded, and `jp create` and `jp attest` have been run once.

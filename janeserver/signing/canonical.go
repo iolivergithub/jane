@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: (C) 2026 Ian Oliver
+// SPDX-License-Identifier: BSD-3-Clause-Clear
+
 package signing
 
 // Canonical JSON serialisation, following RFC 8785 (JSON Canonicalization Scheme, JCS)

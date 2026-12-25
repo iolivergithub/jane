@@ -1,4 +1,7 @@
 #!/bin/sh
+# SPDX-FileCopyrightText: (C) 2026 Ian Oliver
+# SPDX-License-Identifier: BSD-3-Clause-Clear
+
 #
 # Builds the jane and tarzan deb packages for every supported architecture
 # (#116). Run it in ./jane/etc/debbuild. The packages end up in

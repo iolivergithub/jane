@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: (C) 2026 Ian Oliver
+# SPDX-License-Identifier: BSD-3-Clause-Clear
+
 # Jane, MongoDB and Mosquitto in one container: a QUICK START for trying Jane
 # out (#93). NOT HARDENED: everything runs as root in one container, no TLS,
 # anonymous MQTT, the development certificate, MongoDB without an account, and

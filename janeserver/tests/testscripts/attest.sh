@@ -1,4 +1,7 @@
 #!/bin/sh 
+# SPDX-FileCopyrightText: (C) 2021 Nokia
+# SPDX-License-Identifier: BSD-3-Clause-Clear
+
 
 #work laptop and tpm2/quote policy
 #curl -X GET http://127.0.0.1:8520/element/c7219a2b-7d02-4c1f-bad7-50c4d3b2cd2a

@@ -1,3 +1,8 @@
+<!--
+SPDX-FileCopyrightText: (C) 2026 Ian Oliver
+SPDX-License-Identifier: BSD-3-Clause-Clear
+-->
+
 # Data Models
 
 The internal data model linking elements, intents, expected values, claims, results and sessions is presented below.
