@@ -1,0 +1,86 @@
+# Copyright and licence of the files that cannot carry an SPDX header, or should
+# not: JSON, keys, images, checksums, Debian control files (dpkg-deb refuses
+# comments) and the configuration files installed in /etc/opt/jane (a changed
+# conffile makes dpkg ask on upgrade). See https://reuse.software.
+version = 1
+
+[[annotations]]
+path = [
+    "CODE_OF_CONDUCT.md",
+    "janeserver/.vscode/launch.json",
+    "janeserver/tests/exampledatabase/elements.json",
+    "janeserver/tests/exampledatabase/expectedvalues.json",
+    "janeserver/tests/exampledatabase/policies.json",
+    "janeserver/tests/pkcs11test/go.sum",
+]
+SPDX-FileCopyrightText = "(C) 2021 Nokia"
+SPDX-License-Identifier = "BSD-3-Clause-Clear"
+
+[[annotations]]
+path = [
+    "docs/images/janedatamodel.drawio",
+    "docs/images/janedatamodel.drawio.png",
+    "etc/addjaneuser/requirements.txt",
+    "etc/artwork/jane-logo-icon-256.png",
+    "etc/artwork/jane-logo-icon.png",
+    "etc/artwork/jane-logo-wordmark.png",
+    "etc/debbuild/REPLACE_ME.crt",
+    "etc/debbuild/REPLACE_ME.key",
+    "etc/debbuild/conffiles_jane",
+    "etc/debbuild/conffiles_tarzan",
+    "etc/debbuild/control_jane",
+    "etc/debbuild/control_jane_base",
+    "etc/debbuild/control_tarzan",
+    "etc/debbuild/control_tarzan_base",
+    "etc/debbuild/jane.env",
+    "etc/debbuild/tarzan.env",
+    "etc/debbuild/versions.txt",
+    "etc/debbuild/windows/jane-WINDOWS.txt",
+    "etc/debbuild/windows/tarzan-WINDOWS.txt",
+    "etc/standardintents/standardintents.json",
+    "etc/standardobjects/standardobjects.json",
+    "extractor/go.sum",
+    "forensics/go.sum",
+    "janeserver/operations/testdata/profilevariables.json",
+    "janeserver/registernames/registernames.json",
+    "janeserver/services/webui/static/apple-touch-icon.png",
+    "janeserver/services/webui/static/favicon-32.png",
+    "janeserver/services/webui/static/favicon.ico",
+    "janeserver/signing/testdata/mldsa65-both.pem",
+    "janeserver/signing/testdata/mldsa65-pub.pem",
+    "janeserver/signing/testdata/mldsa65-seed.pem",
+    "janeserver/temporary.crt",
+    "janeserver/temporary.key",
+    "lib/localnames/go.sum",
+    "lib/machineid/go.sum",
+    "lib/tpmopen/go.sum",
+    "lib/uefi/go.sum",
+    "lib/uefi/testdata/cos-85-uefistate.json",
+    "provisioner/go.sum",
+    "provisioner/skeleton/full.yaml",
+    "tarzan/go.sum",
+]
+SPDX-FileCopyrightText = "(C) 2026 Ian Oliver"
+SPDX-License-Identifier = "BSD-3-Clause-Clear"
+
+[[annotations]]
+path = [
+    "etc/debbuild/config.yaml",
+    "janeserver/go.sum",
+]
+SPDX-FileCopyrightText = ["(C) 2021 Nokia", "(C) 2024 Ian Oliver"]
+SPDX-License-Identifier = "BSD-3-Clause-Clear"
+
+[[annotations]]
+path = [
+    "lib/uefi/testdata/cos-85-amd-sev.bin",
+]
+SPDX-FileCopyrightText = "Google LLC"
+SPDX-License-Identifier = "Apache-2.0"
+
+# The list itself; each licence text in it belongs to the module it names.
+[[annotations]]
+path = "THIRD-PARTY-LICENSES.txt"
+precedence = "override"
+SPDX-FileCopyrightText = "(C) 2026 Ian Oliver"
+SPDX-License-Identifier = "BSD-3-Clause-Clear"

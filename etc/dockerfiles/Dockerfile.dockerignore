@@ -11,3 +11,5 @@
 !etc/dockerfiles/mosquitto.conf
 !etc/dockerfiles/start.sh
 !provisioner/skeleton/*.yaml
+!LICENSE
+!THIRD-PARTY-LICENSES.txt
