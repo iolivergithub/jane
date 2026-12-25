@@ -15,7 +15,9 @@ A security patch release: dependency updates only. No code or behaviour changes 
   - golang.org/x/net 0.65.0 in `lib/localnames`, jp (was 0.63.0), tarzan (was 0.62.0) and janeserver (#178, #184): excessive CPU use on long host names and on many HTTP/2 trailers (CVE-2026-97044, CVE-2026-97047; fixed in 0.64.0).
   - github.com/klauspost/compress 1.20.2 in janeserver and jp_extract (was 1.20.1; #175, #176): a crafted zstd frame crashes the decoder (CVE-2026-116591).
   - golang.org/x/crypto 0.62.0 in janeserver (was 0.59.0; #184), tarzan and jp_extract (was 0.58.0): GO-2026-5932.
-  - golang.org/x/sys 0.51.0 in janeserver, tarzan, jp, `lib/localnames` and `lib/machineid` (was 0.50.0; #179–#181), golang.org/x/text 0.45.0 and golang.org/x/sync 0.25.0 where used.
+  - golang.org/x/sys 0.51.0 in every module that uses it (was 0.50.0, or 0.49.0 in jane-forensics, `lib/uefi` and `lib/tpmopen`; #179–#181), golang.org/x/text 0.45.0 and golang.org/x/sync 0.25.0 where used.
+- **Build with Go 1.27.5 or later** (1.26.12 or later for everything except janeserver): they fix six vulnerabilities in the Go standard library, which is part of every binary.
+- `.github/dependabot.yml` covers `extractor/` (jp_extract).
 
 ## [1.7.6] – 2026-12-25
 A licensing release: copyright notices and licences. No code or behaviour changes.

@@ -13,6 +13,7 @@ updates:
       - "/janeserver"
       - "/tarzan"
       - "/provisioner"
+      - "/extractor"
       - "/forensics"
       - "/lib/janeapi"
       - "/lib/localnames"
